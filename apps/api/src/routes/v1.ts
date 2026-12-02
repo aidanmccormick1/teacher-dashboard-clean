@@ -520,7 +520,8 @@ async function buildTeacherPreferences(userId: string) {
   return TeacherPreferencesSchema.parse({
     walkthroughDismissed: preferences?.walkthroughDismissed ?? false,
     setupStep: preferences?.setupStep ?? 'schedule',
-    returnPath: preferences?.returnPath ?? null
+    returnPath: preferences?.returnPath ?? null,
+    yearPlanWeeks: preferences?.yearPlanWeeks ?? null
   });
 }
 

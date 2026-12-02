@@ -53,7 +53,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
     const directory = new URL('../../../packages/db/migrations/', import.meta.url);
     const existing = await pool.query("SELECT to_regclass('public.lessons') AS lessons");
     const migrations = existing.rows[0]?.lessons
-      ? ['0032_lesson_resources.sql']
+      ? ['0032_lesson_resources.sql', '0033_year_plan_weeks.sql']
       : (await readdir(directory)).filter((file) => file.endsWith('.sql')).sort();
     for (const file of migrations)
       await pool.query(await readFile(new URL(file, directory), 'utf8'));
@@ -283,6 +283,49 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
     );
   });
 
+  it('treats an explicit test request as one assessment addition even in planning mode', async () => {
+    ai.mockResolvedValue(
+      response({
+        title: 'Food chains test',
+        description: 'Complete a written test.',
+        durationMinutes: 20,
+        resourceKind: 'quiz',
+        document
+      })
+    );
+    const draft = await app.inject({
+      method: 'POST',
+      url: `/v1/lessons/${lessonId}/hobie-draft`,
+      headers,
+      payload: { instruction: 'Add a single test.', mode: 'plan' }
+    });
+    expect(draft.statusCode, draft.body).toBe(200);
+    expect(draft.json().draft).toBeNull();
+    expect(draft.json().addition.document.assessmentType).toBe('test');
+    expect(draft.json().addition.resourceKind).toBe('quiz');
+    expect(JSON.parse(String(ai.mock.calls[0]![1]!.body)).text.format.name).toBe(
+      'hobie_lesson_addition'
+    );
+    const workspace = (
+      await app.inject({ method: 'GET', url: `/v1/lessons/${lessonId}/workspace`, headers })
+    ).json();
+    const applied = await app.inject({
+      method: 'POST',
+      url: `/v1/lessons/${lessonId}/hobie-addition`,
+      headers,
+      payload: {
+        requestId: '41c8a4cb-13e5-4739-944d-a4a67adbf5d1',
+        expectedRevision: workspace.lesson.editRevision,
+        addition: draft.json().addition
+      }
+    });
+    expect(applied.statusCode, applied.body).toBe(200);
+    expect(applied.json().lesson.title).toBe(workspace.lesson.title);
+    expect(applied.json().lesson.segments[0]).toEqual(workspace.lesson.segments[0]);
+    expect(applied.json().lesson.segments).toHaveLength(2);
+    expect(applied.json().resources[0].document.assessmentType).toBe('test');
+  });
+
   it('edits without AI, rejects stale writes, downloads PDFs, and keeps public resources synced without answers', async () => {
     const created = (await generate()).json<LessonResource>();
     const edited = { ...document, title: 'Revised quiz' };
@@ -433,7 +476,9 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
     };
     const mismatch = await app.inject(request);
     expect(mismatch.statusCode).toBe(502);
-    expect(mismatch.json().error).toBe('Hobie could not match those quiz settings. Try again.');
+    expect(mismatch.json().error).toBe(
+      'Hobie could not match those assessment settings. Try again.'
+    );
     const questions = Array.from({ length: 7 }, () => ({ ...document.questions[1]!, options: [] }));
     ai.mockResolvedValue(response({ ...document, questions }));
     const matching = await app.inject(request);
@@ -445,7 +490,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
         .document.questions.every((question: { options: string[] }) => !question.options.length)
     ).toBe(true);
     const prompt = JSON.parse(JSON.parse(String(ai.mock.calls[1]![1]!.body)).input[1].content);
-    expect(prompt.quizPreferences).toEqual(quizPreferences);
+    expect(prompt.quizPreferences).toMatchObject(quizPreferences);
     expect(prompt.quizRequirements).toContain('without adding untaught content');
     expect(ai).toHaveBeenCalledTimes(2);
   });
@@ -485,6 +530,139 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
     expect(legacy.statusCode, legacy.body).toBe(200);
     const prompt = JSON.parse(JSON.parse(String(ai.mock.calls[0]![1]!.body)).input[1].content);
     expect(prompt.quizPreferences.difficulty).toBe('standard');
+  });
+
+  it('creates a full-lesson test with an exact question mix, keeps grading separate, and revises one typed question', async () => {
+    await app.inject({
+      method: 'POST',
+      url: `/v1/lessons/${lessonId}/segments`,
+      headers,
+      payload: {
+        title: 'Apply food webs',
+        description: '<p>Predict the effect of removing a predator.</p>',
+        durationMinutes: 15
+      }
+    });
+    const preferences = {
+      assessmentType: 'test',
+      coverage: 'lesson',
+      focus: 'mixed',
+      format: 'mixed',
+      questionCount: 24,
+      difficulty: 'balanced',
+      questionMix: { multiple_choice: 12, true_false: 4, short_answer: 6, extended_response: 2 },
+      choiceCount: 3,
+      timeLimitMinutes: 35,
+      pointsMode: 'weighted'
+    };
+    const questions = Object.entries(preferences.questionMix).flatMap(([type, count]) =>
+      Array.from({ length: count }, (_, index) => ({
+        ...document.questions[0]!,
+        questionType: type,
+        prompt: `${type} item ${index + 1}: ${document.questions[0]!.prompt}`,
+        options:
+          type === 'multiple_choice'
+            ? ['Sunlight', 'Soil', 'Water']
+            : type === 'true_false'
+              ? ['True', 'False']
+              : [],
+        answer: type === 'true_false' ? 'True' : 'Sunlight',
+        points: 99,
+        answerLines: 1
+      }))
+    );
+    const request = {
+      method: 'POST' as const,
+      url: `/v1/lessons/${lessonId}/resources`,
+      headers,
+      payload: {
+        segmentId,
+        kind: 'quiz',
+        instruction: 'Avoid material beyond this lesson.',
+        quizPreferences: preferences
+      }
+    };
+    const invalid = await app.inject({
+      ...request,
+      payload: { ...request.payload, quizPreferences: { ...preferences, questionCount: 25 } }
+    });
+    expect(invalid.statusCode).toBe(400);
+    expect(ai).not.toHaveBeenCalled();
+    ai.mockResolvedValue(
+      response({
+        ...document,
+        questions: questions.map((question) => ({ ...question, options: [] }))
+      })
+    );
+    expect((await app.inject(request)).statusCode).toBe(502);
+    ai.mockResolvedValue(
+      response({
+        ...document,
+        questions: questions.map((question) => ({ ...question, prompt: 'The same question.' }))
+      })
+    );
+    expect((await app.inject(request)).statusCode).toBe(502);
+    ai.mockResolvedValue(response({ ...document, questions }));
+    const created = await app.inject(request);
+    expect(created.statusCode, created.body).toBe(200);
+    const resource = created.json<LessonResource>();
+    expect(resource.document?.assessmentType).toBe('test');
+    expect(resource.document?.timeLimitMinutes).toBe(35);
+    expect(resource.document?.questions).toHaveLength(24);
+    expect(resource.document?.questions.reduce((sum, question) => sum + question.points, 0)).toBe(
+      36
+    );
+    expect(resource.document?.questions.at(-1)?.answerLines).toBeGreaterThanOrEqual(6);
+    const prompt = JSON.parse(JSON.parse(String(ai.mock.calls[2]![1]!.body)).input[1].content);
+    expect(prompt.context.lessonSteps).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          title: 'Apply food webs',
+          description: 'Predict the effect of removing a predator.'
+        })
+      ])
+    );
+    expect(prompt.preferences).toBe('Avoid material beyond this lesson.');
+    expect(prompt.quizPreferences).toEqual(preferences);
+    const publicDocument = publicLessonResource(resource).document!;
+    expect(publicDocument.assessmentType).toBe('test');
+    expect(publicDocument.questions[0]).not.toHaveProperty('answer');
+    expect(publicDocument.questions[0]).not.toHaveProperty('explanation');
+    const privatePdf = await app.inject({
+      method: 'GET',
+      url: `/v1/lessons/${lessonId}/resources/${resource.id}/pdf`,
+      headers
+    });
+    expect(privatePdf.statusCode).toBe(200);
+    expect(privatePdf.headers['content-disposition']).toContain('test.pdf');
+    const share = await app.inject({
+      method: 'PATCH',
+      url: `/v1/lessons/${lessonId}/share`,
+      headers,
+      payload: { enabled: true }
+    });
+    const publicPdf = await app.inject({
+      method: 'GET',
+      url: `/v1/public/lessons/${share.json().token}/resources/${resource.id}/pdf`
+    });
+    expect(publicPdf.statusCode).toBe(200);
+    expect(publicPdf.headers['content-disposition']).toContain('test.pdf');
+    const first = resource.document!.questions[0]!;
+    ai.mockResolvedValue(
+      response({ ...first, prompt: 'A revised producer question.', points: 90 })
+    );
+    const revised = await app.inject({
+      method: 'POST',
+      url: `/v1/lessons/${lessonId}/resources/${resource.id}/revise`,
+      headers,
+      payload: { expectedRevision: 0, questionIndex: 0, instruction: 'Make the wording simpler.' }
+    });
+    expect(revised.statusCode, revised.body).toBe(200);
+    expect(revised.json().document.questions[0].points).toBe(1);
+    expect(revised.json().document.questions[1]).toEqual(resource.document!.questions[1]);
+    expect(revised.json().document.assessmentType).toBe('test');
+    const revisionPrompt = String(ai.mock.calls[3]![1]!.body);
+    expect(revisionPrompt).not.toContain(resource.document!.questions[1]!.prompt);
   });
 
   it('rejects invented video URLs and permits a retry with a grounded playable video', async () => {

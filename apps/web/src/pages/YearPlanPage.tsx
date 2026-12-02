@@ -10,6 +10,7 @@ import type {
 } from '@teacheros/contracts';
 
 import { CurriculumTimeline } from '../components/CurriculumTimeline.js';
+import { YearPlanWeeks } from '../components/YearPlanWeeks.js';
 import { ApiError, useApiClient } from '../lib/api.js';
 import {
   resolveYearPlanContext,
@@ -36,6 +37,8 @@ export function YearPlanPage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [schedule, setSchedule] = useState<GetScheduleResponse | null>(null);
   const [calendar, setCalendar] = useState<SchoolCalendarResponse | null>(null);
+  const [calendarStatus, setCalendarStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [calendarAttempt, setCalendarAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const remembered = useMemo(readRememberedContext, []);
@@ -62,18 +65,33 @@ export function YearPlanPage() {
         if (!cancelled) setLoading(false);
       }
     };
-    const loadCalendar = async () => {
-      // Calendar dates improve the timeline but should not prevent a teacher
-      // from opening the plan while the calendar service is unavailable.
-      const result = await api.getSchoolCalendar().catch(() => null);
-      if (!cancelled) setCalendar(result);
-    };
     void loadPlan();
-    void loadCalendar();
     return () => {
       cancelled = true;
     };
   }, [api]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCalendarStatus('loading');
+    void api
+      .getSchoolCalendar()
+      .then((result) => {
+        if (!cancelled) {
+          setCalendar(result);
+          setCalendarStatus('ready');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCalendar(null);
+          setCalendarStatus('error');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, calendarAttempt]);
 
   const context = useMemo(
     () =>
@@ -217,6 +235,13 @@ export function YearPlanPage() {
             >
               Timeline
             </button>
+            <button
+              className={context.view === 'weeks' ? 'active' : ''}
+              type="button"
+              onClick={() => updateContext({ view: 'weeks' })}
+            >
+              Weeks
+            </button>
           </div>
         </div>
       </header>
@@ -226,40 +251,64 @@ export function YearPlanPage() {
           sequence until a schedule is added.
         </p>
       ) : null}
-      <CurriculumTimeline
-        key={`${selectedCourse.id}_${selectedSection?.sectionId ?? 'shared'}_${context.view}`}
-        course={selectedCourse}
-        selectedSection={selectedSection}
-        courseSections={courseSections}
-        holidays={(schedule?.holidays ?? []).map((holiday) => holiday.date)}
-        schoolYearSettings={
-          calendar?.schoolYear
-            ? {
-                startDate: calendar.schoolYear.startDate,
-                endDate: calendar.schoolYear.endDate,
-                meetingDays: [],
-                bellScheduleType: 'weekly'
-              }
-            : null
-        }
-        currentLessonId={null}
-        onCourseChange={updateCourse}
-        onOpenSchool={() => navigate('/school')}
-        displayMode={context.view}
-        allowAutoGeneration
-        onOpenLesson={(lessonId) =>
-          navigate(
-            `/lessons/${lessonId}?returnTo=${encodeURIComponent(yearPlanReturnTo(lessonId))}`
-          )
-        }
-        initialLessonId={selectedLessonId}
-        onLessonSelectionChange={(lessonId) => {
-          const next = new URLSearchParams(params);
-          if (lessonId) next.set('lesson', lessonId);
-          else next.delete('lesson');
-          setParams(next, { replace: true });
-        }}
-      />
+      {context.view === 'weeks' && calendarStatus === 'loading' ? (
+        <p role="status">Loading school calendar…</p>
+      ) : context.view === 'weeks' && calendarStatus === 'error' ? (
+        <div className="notice warning" role="alert">
+          <p>Could not load the school calendar.</p>
+          <button type="button" onClick={() => setCalendarAttempt((value) => value + 1)}>
+            Retry
+          </button>
+        </div>
+      ) : context.view === 'weeks' ? (
+        <YearPlanWeeks
+          key={`${selectedCourse.id}_${selectedSection?.sectionId ?? 'shared'}`}
+          course={selectedCourse}
+          section={selectedSection}
+          schoolYear={calendar?.schoolYear ?? null}
+          onOpenSchool={() => navigate('/school')}
+          onOpenLesson={(lessonId) =>
+            navigate(
+              `/lessons/${lessonId}?returnTo=${encodeURIComponent(yearPlanReturnTo(lessonId))}`
+            )
+          }
+        />
+      ) : (
+        <CurriculumTimeline
+          key={`${selectedCourse.id}_${selectedSection?.sectionId ?? 'shared'}_${context.view}`}
+          course={selectedCourse}
+          selectedSection={selectedSection}
+          courseSections={courseSections}
+          holidays={(schedule?.holidays ?? []).map((holiday) => holiday.date)}
+          schoolYearSettings={
+            calendar?.schoolYear
+              ? {
+                  startDate: calendar.schoolYear.startDate,
+                  endDate: calendar.schoolYear.endDate,
+                  meetingDays: [],
+                  bellScheduleType: 'weekly'
+                }
+              : null
+          }
+          currentLessonId={null}
+          onCourseChange={updateCourse}
+          onOpenSchool={() => navigate('/school')}
+          displayMode={context.view}
+          allowAutoGeneration
+          onOpenLesson={(lessonId) =>
+            navigate(
+              `/lessons/${lessonId}?returnTo=${encodeURIComponent(yearPlanReturnTo(lessonId))}`
+            )
+          }
+          initialLessonId={selectedLessonId}
+          onLessonSelectionChange={(lessonId) => {
+            const next = new URLSearchParams(params);
+            if (lessonId) next.set('lesson', lessonId);
+            else next.delete('lesson');
+            setParams(next, { replace: true });
+          }}
+        />
+      )}
     </main>
   );
 }

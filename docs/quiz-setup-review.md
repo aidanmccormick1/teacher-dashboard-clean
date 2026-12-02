@@ -1,6 +1,6 @@
 # Quiz setup delivery review
 
-Scope: the contextual lesson-step actions and the new quiz setup card. Existing document editing, PDF rendering, and sharing keep their established behavior. Browser checks use the real local UI/API and disposable Postgres, with upstream AI responses mocked; no live model-quality claim is made.
+Scope: strict edit-only resource suggestions, the two-stage quiz/test setup, assessment editing, and PDF/share synchronization. Browser checks use the real local UI/API and disposable Postgres, with upstream AI responses mocked; no live model-quality claim is made.
 
 Direction: extend the lesson editor's warm paper, dark green actions, compact teacher-facing labels, and bottom-right Hobie placement. ENERGY 1 / RHYTHM 1 / MOTION 2. The question heading is the focal point; the selected answer and final green action show progress. A floating card preserves the lesson context, and 160–180ms transitions mark the change of question. No new illustration or asset is introduced.
 
@@ -13,13 +13,13 @@ Direction: extend the lesson editor's warm paper, dark green actions, compact te
 - R-23 PASS: no logos, illustrations, avatars, or navigation are created.
 - R-24 PASS: no navigation links are added.
 - R-25 PASS: measured new text combinations range from 6.66:1 to 11.42:1; white on the primary green is 7.81:1.
-- R-26 PASS: focus choices advance, format and difficulty controls update selections, the number picker accepts custom counts, Back returns, Close dismisses, and Create sends the selected settings.
-- R-27 PASS: empty, fractional, or out-of-range counts disable Create and show an inline correction; existing generation loading/error/retry states remain; no matching context renders no action.
+- R-26 PASS: focus advances, quiz/test and coverage selectors work, custom type counts sum correctly, grading/time/options/notes reach generation, Back preserves choices, and Close dismisses without AI.
+- R-27 PASS: invalid total/type counts and time limits disable Create with inline correction; generation errors remain retryable; idle or ambiguous steps have no new creation controls.
 - R-28 PASS: no FAQ is introduced.
 - R-32 PASS: native buttons, visible focus outlines, heading focus on stage change, Escape dismissal, and restored trigger focus are verified.
 - R-33 PASS: the implementation lives in React, CSS, contracts, and the API service; no runtime source rewriting is used.
 - R-34 PASS: this change introduces no theme control or alternate theme requirement.
-- R-35 PASS: production builds and browser walkthroughs run; the interaction record appears below.
+- R-35 PASS: builds, typechecks, 163 web tests, backend integration tests, and browser walkthroughs run; the interaction record appears below.
 - R-36 PASS: no security, compliance, customer, or performance claims are introduced.
 - R-37 PASS: the user's compact, animated, contextual lesson-editor direction is preserved using the existing palette and controls.
 - R-38 PASS: test lesson content is confined to the disposable fixture; no fabricated marketing content ships.
@@ -55,7 +55,7 @@ Direction: extend the lesson editor's warm paper, dark green actions, compact te
 
 - C-1 PASS: each visual choice serves the decision sequence, selection, or separation from the lesson.
 - C-2 PASS: the recorded walkthrough covers opening, choosing, going back, dismissing, generating, and reopening.
-- C-3 PASS: the two-stage card contains focus, format, question count, student difficulty, progress, and actions, with short explanations where needed.
+- C-3 PASS: core decisions remain in two stages; question mix, time, choice count, scoring, and teacher notes are in a collapsed More options section.
 - C-4 PASS: desktop, 320px/390px, keyboard dismissal, reduced motion, and editing immediately before opening are checked.
 - C-5 PASS: test results are reported as mocked integration checks, without claims about live AI output.
 - R-05 PASS: no landing-page sections or template layout are introduced.
@@ -80,6 +80,18 @@ Direction: extend the lesson editor's warm paper, dark green actions, compact te
 - The setup fits 390px and 320px viewports, including 320×640; its footer remains available while content scrolls. Reduced motion removes animation. Outside dismissal leaves focus on the clicked lesson field.
 - Opening immediately after editing a step works on the first click: preserving focus during pointer-down prevents the rich-text toolbar from moving the trigger before click.
 - No browser runtime errors are observed in these walkthroughs.
+
+## Strict editing and assessment walkthrough
+
+- PASS: idle lesson has no new creation controls. Focusing a video step, worksheet step, or quiz step shows only that step's matching action. Moving focus to the lesson title hides it. A linked test remains openable while idle and after reload.
+- PASS: bare Video and Quiz labels do not trigger suggestions. Taking a written test does. Optional, historical, linked, and student-produced video exclusions remain covered in 53 suggestion scenarios.
+- PASS: a test accepts 24 questions; switching to Quiz rejects that count until corrected or switched back. A custom mix of two questions of each of four types totals eight and disables the main total picker while the custom counts control it.
+- PASS: fractional type counts and an invalid time limit disable creation. Three-choice questions, a 30-minute limit, weighted points, full-lesson coverage, and teacher notes are sent in the request. Closing spends no model calls.
+- PASS: generated questions have the exact selected types and choice counts. Manual type and point edits save without AI. A single-question rewrite preserves every other question and its own grading settings. Opening a saved test skips setup and generation.
+- PASS: the 320×640 layout has no horizontal overflow; advanced fields scroll while Close, Back, and Create remain available. Reduced motion removes transitions.
+- PASS: explicit true/false or extended-response wording informs the initial question mix; teachers can override it. Escape returns focus to the creation button, and leaving the step hides new actions.
+- PASS: student and teacher PDFs were rendered and both pages of each inspected. They have a Test/Answer key heading, 14-point total, 30-minute limit, clear numbering, writing space, margins, and page numbers. Student output contains no answer key. Sample content comes from the mocked test fixture.
+- PASS: shared lesson data preserves the edited test type, title, time, points, and questions while excluding teacher answers and explanations. Public PDF download works without a teacher session.
 
 ## Copy check
 

@@ -494,10 +494,23 @@ export const MeetingInstancesResponseSchema = z.object({
   schoolYear: SchoolYearSchema.nullable()
 });
 
+const WeekDateSchema = IsoDateSchema.refine((value) => {
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}, 'Invalid date');
+
 export const TeacherPreferencesSchema = z.object({
   walkthroughDismissed: z.boolean(),
   setupStep: z.enum(['schedule', 'calendar', 'courses', 'year_plan', 'complete']),
-  returnPath: z.string().nullable()
+  returnPath: z.string().nullable(),
+  yearPlanWeeks: z
+    .object({
+      schoolYearId: UuidSchema,
+      firstWeekDate: WeekDateSchema,
+      termStartDates: z.array(WeekDateSchema).max(20)
+    })
+    .nullable()
+    .optional()
 });
 export const TeacherPreferencesUpdateRequestSchema = TeacherPreferencesSchema.partial();
 

@@ -14,17 +14,15 @@ export function suggestedResourceKind(step: StepContext): LessonResourceKind | n
   const description = plain(step.description ?? '');
   const text = `${title}. ${description}`;
   const clauses = text.split(/[.!?;]+/);
-  const review =
-    /\b(?:discuss(?:ion|ing)?|reflect(?:ion|ing)?|debrief|recap|review|analysis|analy[sz]e|summari[sz]e|go over|graded|returned|prep(?:aration)?|prepare for|study for)\b/;
   const optional =
     /\b(?:optional|if (?:time|needed|available)|could|might|may (?:watch|use|show))\b/;
   const nouns = {
-    quiz: 'quiz(?:zes)?',
+    quiz: '(?:quiz(?:zes)?|tests?|exams?)',
     worksheet: '(?:worksheets?|handouts?|activity sheets?|practice sheets?)',
     video: '(?:videos?|clips?|animations?)'
   };
   const actions = {
-    quiz: 'complete|take|write|answer|administer|give|do|use|create|generate|finish with|check understanding with',
+    quiz: 'complete|take|sit|administer|give|create|generate|draft|finish with|check understanding with',
     worksheet:
       'complete|fill(?: out| in)?|use|distribute|hand out|work through|create|generate|solve|answer',
     video: 'watch|view|play|show|find|search for'
@@ -59,15 +57,10 @@ export function suggestedResourceKind(step: StepContext): LessonResourceKind | n
       !optional.test(clause) &&
       !alreadyAvailable(clause, noun) &&
       !(kind === 'video' && videoProduction.test(clause));
-    const action = new RegExp(`\\b(?:${actions[kind]})\\b[^.!?;]{0,90}\\b${noun}\\b`);
-    if (clauses.some((clause) => eligible(clause) && action.test(clause))) return true;
-    // A resource named as the activity is useful; a reference to past work is not a new task.
-    return (
-      eligible(title) &&
-      !review.test(title) &&
-      !/^(?:after|following)\b/.test(title) &&
-      !clauses.some((clause) => mentions.test(clause) && !eligible(clause))
-    );
+    const modifiers =
+      "(?!(?:about|after|before|for|discuss|review|record|video|quiz|worksheet)\\b)[\\w’'-]+";
+    const action = new RegExp(`\\b(?:${actions[kind]})\\b\\s+(?:${modifiers}\\s+){0,5}${noun}\\b`);
+    return clauses.some((clause) => eligible(clause) && action.test(clause));
   };
 
   const oral = /\b(?:oral|speaking|spoken|verbally|aloud)\b/.test(text);

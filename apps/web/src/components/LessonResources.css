@@ -14,6 +14,21 @@
   padding-left: 16px;
   border-left: 1px solid #d9e5da;
 }
+.resource-assessment-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 14px 0;
+}
+.resource-assessment-settings label {
+  flex: 1 1 160px;
+}
+.resource-document-paper select {
+  min-height: 44px;
+  width: 100%;
+  background: white;
+  color: #243e31;
+}
 
 .lesson-resource-primary,
 .lesson-step-resource-tools .lesson-resource-primary {

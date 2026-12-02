@@ -149,7 +149,6 @@ function CourseUnitRow({
           <span className="course-unit-chevron" aria-hidden="true">
             {expanded ? '⌄' : '›'}
           </span>
-          <span className="course-unit-number">{unit.orderIndex}</span>
           <span className="course-unit-name">{unit.title}</span>
           <span className="course-unit-count">
             {unit.lessons.length} {unit.lessons.length === 1 ? 'lesson' : 'lessons'}
@@ -281,7 +280,6 @@ function CourseUnitRow({
                 .map((lesson) => (
                   <li key={lesson.id}>
                     <Link to={`/lessons/${lesson.id}`}>
-                      <span>{lesson.orderIndex}</span>
                       {lesson.title}
                     </Link>
                   </li>

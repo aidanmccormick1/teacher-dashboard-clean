@@ -1,0 +1,72 @@
+.year-plan-weeks {
+  max-width: 60rem;
+}
+.year-plan-week-settings {
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+}
+.year-plan-week-settings summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.year-plan-week-settings form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.year-plan-week-settings label {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 16rem;
+}
+.year-plan-term,
+.year-plan-week-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+.year-plan-week-list {
+  padding: 0;
+  margin: 1rem 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.year-plan-week {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.year-plan-week h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.year-plan-week h2 span {
+  margin-left: 0.5rem;
+  font-weight: 400;
+}
+.year-plan-week ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.year-plan-week li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  padding: 0.25rem 0;
+}
+.year-plan-week li strong {
+  min-width: 7rem;
+}
+.year-plan-week li button {
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  box-shadow: none;
+}
+.year-plan-week > p {
+  margin: 0;
+}

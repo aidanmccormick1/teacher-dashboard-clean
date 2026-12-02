@@ -285,6 +285,7 @@ function LessonWorkspaceEditor({ lessonId, userId }: { lessonId: string; userId:
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [activeRichFieldId, setActiveRichFieldId] = useState<string | null>(null);
+  const [editingStepId, setEditingStepId] = useState<string | null>(null);
   const [comments, setComments] = useState<LessonCommentsResponse['comments']>([]);
   const [commentDraft, setCommentDraft] = useState('');
   const [commentSaving, setCommentSaving] = useState(false);
@@ -848,7 +849,9 @@ function LessonWorkspaceEditor({ lessonId, userId }: { lessonId: string; userId:
         setHobieApplied(false);
         setHobieAdditionNotice(
           addition.resourceKind === 'quiz'
-            ? 'Quiz added.'
+            ? addition.document?.assessmentType === 'test'
+              ? 'Test added.'
+              : 'Quiz added.'
             : addition.resourceKind === 'worksheet'
               ? 'Worksheet added.'
               : 'Step added.'
@@ -1323,7 +1326,11 @@ function LessonWorkspaceEditor({ lessonId, userId }: { lessonId: string; userId:
           {hobieResult?.addition && !hobieDrafting ? (
             <div className="lesson-hobie-proposal">
               <p className="lesson-hobie-provenance">
-                One new {hobieResult.addition.resourceKind ?? 'activity'} step
+                One new{' '}
+                {hobieResult.addition.document?.assessmentType === 'test'
+                  ? 'test'
+                  : (hobieResult.addition.resourceKind ?? 'activity')}{' '}
+                step
               </p>
               <h3>
                 {hobieResult.addition.title} · {hobieResult.addition.durationMinutes} min
@@ -1652,6 +1659,19 @@ function LessonWorkspaceEditor({ lessonId, userId }: { lessonId: string; userId:
                   dragOver === step.id && dragged !== step.id ? 'is-drag-target' : ''
                 }`}
                 key={step.id}
+                onFocusCapture={(event) => {
+                  if (
+                    (event.target as HTMLElement).closest('.step-main') &&
+                    (event.target as HTMLElement).matches(
+                      'input, select, textarea, [contenteditable="true"]'
+                    )
+                  )
+                    setEditingStepId(step.id);
+                }}
+                onBlurCapture={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+                    setEditingStepId((current) => (current === step.id ? null : current));
+                }}
                 onPointerDown={(event) => {
                   if (
                     !(event.target as HTMLElement).closest(
@@ -1759,6 +1779,8 @@ function LessonWorkspaceEditor({ lessonId, userId }: { lessonId: string; userId:
                   lessonId={lessonId}
                   step={step}
                   subject={data.course.subject}
+                  lessonDurationMinutes={data.lesson.estimatedDurationMinutes}
+                  editing={editingStepId === step.id}
                   resources={data.resources ?? []}
                   prepare={prepareResource}
                   onUpdate={updateResource}

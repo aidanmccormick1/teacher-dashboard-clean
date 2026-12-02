@@ -12,6 +12,7 @@ import { ApiError, publicResourcePdfUrl, useApiClient } from '../lib/api.js';
 import './LessonResources.css';
 import { suggestedResourceKind } from '../lib/lessonResourceSuggestions.js';
 import { QuizSetup } from './QuizSetup.js';
+import { questionTypeLabels, questionTypes } from '../lib/quizSetupSuggestions.js';
 
 type Step = LessonWorkspaceResponse['lesson']['segments'][number];
 const labels: Record<LessonResourceKind, string> = {
@@ -19,6 +20,10 @@ const labels: Record<LessonResourceKind, string> = {
   worksheet: 'Worksheet',
   video: 'Video'
 };
+const resourceLabel = (resource: Pick<LessonResource, 'kind' | 'document'>) =>
+  resource.kind === 'quiz' && resource.document?.assessmentType === 'test'
+    ? 'Test'
+    : labels[resource.kind];
 const errorText = (error: unknown) =>
   error instanceof ApiError || error instanceof Error
     ? error.message
@@ -38,6 +43,7 @@ export function LessonResourceEditor({
   const [current, setCurrent] = useState(resource);
   const [document, setDocument] = useState<LessonResourceDocument>(resource.document!);
   const [dirty, setDirty] = useState(false);
+  const [typeChanged, setTypeChanged] = useState(false);
   const [busy, setBusy] = useState(false);
   const working = useRef(false);
   const [error, setError] = useState('');
@@ -124,7 +130,7 @@ export function LessonResourceEditor({
     >
       <header className="resource-editor-header">
         <div>
-          <h2 id="resource-editor-title">{labels[current.kind]}</h2>
+          <h2 id="resource-editor-title">{resourceLabel({ ...current, document })}</h2>
           <span role="status">
             {busy ? 'Saving…' : dirty ? 'Unsaved edits' : 'Saved to resources'}
           </span>
@@ -140,7 +146,43 @@ export function LessonResourceEditor({
       ) : null}
       <fieldset className="resource-editor-fields" disabled={busy}>
         <div className="resource-document-paper">
-          <p className="resource-document-kind">{labels[current.kind]}</p>
+          <p className="resource-document-kind">{resourceLabel({ ...current, document })}</p>
+          {current.kind === 'quiz' ? (
+            <div className="resource-assessment-settings">
+              <label>
+                <span>Assessment</span>
+                <select
+                  aria-label="Assessment"
+                  value={document.assessmentType ?? 'quiz'}
+                  onChange={(event) =>
+                    update({ ...document, assessmentType: event.target.value as 'quiz' | 'test' })
+                  }
+                >
+                  <option value="quiz" disabled={document.questions.length > 20}>
+                    Quiz (up to 20)
+                  </option>
+                  <option value="test">Test</option>
+                </select>
+              </label>
+              <label>
+                <span>Time limit (minutes)</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={180}
+                  value={document.timeLimitMinutes ?? ''}
+                  onChange={(event) =>
+                    update({
+                      ...document,
+                      timeLimitMinutes: event.target.value
+                        ? Math.max(1, Math.min(180, Math.round(Number(event.target.value))))
+                        : null
+                    })
+                  }
+                />
+              </label>
+            </div>
+          ) : null}
           <label className="resource-title-label">
             <span>Title</span>
             <input
@@ -165,6 +207,41 @@ export function LessonResourceEditor({
           <ol className="resource-question-list">
             {document.questions.map((item, index) => (
               <li key={index}>
+                {current.kind === 'quiz' ? (
+                  <label>
+                    <span>Question type</span>
+                    <select
+                      aria-label={`Question ${index + 1} type`}
+                      value={
+                        item.questionType ??
+                        (item.options.length ? 'multiple_choice' : 'short_answer')
+                      }
+                      onChange={(event) => {
+                        setTypeChanged(true);
+                        const type = event.target.value as keyof typeof questionTypeLabels;
+                        question(index, {
+                          questionType: type,
+                          options:
+                            type === 'true_false'
+                              ? ['True', 'False']
+                              : type === 'multiple_choice'
+                                ? item.options.length >= 3
+                                  ? item.options
+                                  : ['Option A', 'Option B', 'Option C', 'Option D']
+                                : [],
+                          answerLines:
+                            type === 'extended_response' ? 6 : type === 'short_answer' ? 3 : 0
+                        });
+                      }}
+                    >
+                      {questionTypes.map((type) => (
+                        <option key={type} value={type}>
+                          {questionTypeLabels[type]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
                 <label>
                   <span>Question {index + 1}</span>
                   <textarea
@@ -286,16 +363,22 @@ export function LessonResourceEditor({
               </li>
             ))}
           </ol>
+          {typeChanged ? (
+            <p className="resource-tool-status">
+              Check the answer key after changing a question type.
+            </p>
+          ) : null}
           <button
             type="button"
             className="secondary"
-            disabled={document.questions.length >= 20}
+            disabled={document.questions.length >= (document.assessmentType === 'test' ? 40 : 20)}
             onClick={() =>
               update({
                 ...document,
                 questions: [
                   ...document.questions,
                   {
+                    questionType: 'short_answer',
                     prompt: 'New question',
                     options: [],
                     answer: '',
@@ -404,7 +487,7 @@ export function LessonResourceOpenButton({
         disabled={opening}
         onClick={() => void refreshAndOpen()}
       >
-        {opening ? 'Opening…' : `Open ${resource.kind}`}
+        {opening ? 'Opening…' : `Open ${resourceLabel(resource).toLowerCase()}`}
       </button>
       {open ? (
         <LessonResourceEditor
@@ -426,6 +509,8 @@ export function LessonResourceTools({
   lessonId,
   step,
   subject,
+  lessonDurationMinutes,
+  editing,
   resources,
   prepare,
   onUpdate,
@@ -434,6 +519,8 @@ export function LessonResourceTools({
   lessonId: string;
   step: Step;
   subject?: string | null;
+  lessonDurationMinutes?: number | null;
+  editing: boolean;
   resources: LessonResource[];
   prepare: () => Promise<void>;
   onUpdate: (resource: LessonResource) => void;
@@ -444,26 +531,29 @@ export function LessonResourceTools({
   const [quizSetup, setQuizSetup] = useState(false);
   const createButton = useRef<HTMLButtonElement>(null);
   const activeKind = useRef<LessonResourceKind | null>(null);
-  const suggestion = suggestedResourceKind(step);
+  const suggestion = editing ? suggestedResourceKind(step) : null;
   const stepResources = resources.filter(
     (item) =>
       item.segmentId === step.id &&
       (item.status === 'ready' ||
-        item.kind === suggestion ||
-        (item.status === 'generating' && Date.now() - Date.parse(item.updatedAt) <= 120_000))
+        (editing &&
+          (item.kind === suggestion ||
+            (item.status === 'generating' && Date.now() - Date.parse(item.updatedAt) <= 120_000))))
   );
   const existing = stepResources.find((item) => item.status === 'ready') ?? stepResources[0];
   const availableKinds = [
     ...new Set(
-      [suggestion, activeKind.current, ...stepResources.map((item) => item.kind)].filter(
-        (kind): kind is LessonResourceKind => kind !== null
-      )
+      [
+        suggestion,
+        editing ? activeKind.current : null,
+        ...stepResources.map((item) => item.kind)
+      ].filter((kind): kind is LessonResourceKind => kind !== null)
     )
   ];
   const kind =
     (choice && availableKinds.includes(choice) ? choice : null) ??
     suggestion ??
-    activeKind.current ??
+    (editing ? activeKind.current : null) ??
     existing?.kind;
   const resource = resources.find((item) => item.segmentId === step.id && item.kind === kind);
   const [busy, setBusy] = useState(false);
@@ -471,6 +561,9 @@ export function LessonResourceTools({
   const [instruction, setInstruction] = useState('');
   const [error, setError] = useState('');
   const [opened, setOpened] = useState<LessonResource | null>(null);
+  useEffect(() => {
+    if (!editing) setQuizSetup(false);
+  }, [editing]);
   const stale =
     resource?.status === 'generating' && Date.now() - Date.parse(resource.updatedAt) > 120_000;
   useEffect(() => {
@@ -493,7 +586,7 @@ export function LessonResourceTools({
     };
   }, [api, resource?.id, resource?.status, busy, lessonId, onUpdate]);
   const creating = busy || (resource?.status === 'generating' && !stale);
-  const generate = async (quizPreferences?: QuizPreferences) => {
+  const generate = async (quizPreferences?: QuizPreferences, teacherInstruction = instruction) => {
     if (!kind || working.current || creating || disabled) return;
     activeKind.current = kind;
     working.current = true;
@@ -504,7 +597,7 @@ export function LessonResourceTools({
       const result = await api.generateLessonResource(lessonId, {
         segmentId: step.id,
         kind,
-        instruction,
+        instruction: teacherInstruction,
         ...(quizPreferences ? { quizPreferences } : {})
       });
       onUpdate(result);
@@ -517,109 +610,116 @@ export function LessonResourceTools({
       setBusy(false);
     }
   };
-  if (!kind || (!suggestion && !existing && !busy)) return null;
+  const showTools = Boolean(kind && (editing || resource?.status === 'ready'));
   return (
-    <aside className="lesson-step-resource-tools" aria-label={`Resources for ${step.title}`}>
-      {resource?.status === 'ready' ? (
-        <LessonResourceOpenButton resource={resource} onUpdate={onUpdate} primary />
-      ) : (
-        <button
-          ref={createButton}
-          type="button"
-          className="lesson-resource-primary"
-          disabled={disabled || creating || quizSetup}
-          onPointerDown={(event) => {
-            // Keep the rich-text toolbar from moving this button before the click lands.
-            event.preventDefault();
-          }}
-          onClick={() => {
-            if (kind === 'quiz') setQuizSetup(true);
-            else void generate();
-          }}
-        >
-          {creating
-            ? kind === 'video'
-              ? 'Finding video…'
-              : 'Creating…'
-            : kind === 'video'
-              ? 'Find video'
-              : `Create ${kind}`}
-        </button>
-      )}
-      {availableKinds.length > 1 ? (
-        <label className="lesson-resource-kind">
-          <span className="visually-hidden">Resource type for {step.title}</span>
-          <select
-            value={kind}
-            disabled={creating || quizSetup}
-            onChange={(event) => {
-              setChoice(event.target.value as LessonResourceKind);
-              setError('');
-            }}
-          >
-            {availableKinds.map((kind) => (
-              <option key={kind} value={kind}>
-                {labels[kind]}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      {resource?.status !== 'ready' && !creating ? (
-        <details className="lesson-resource-options">
-          <summary>Options</summary>
-          <label>
-            <span>{kind === 'video' ? 'Video preferences' : 'Instructions'}</span>
-            <textarea
-              rows={2}
-              maxLength={1000}
-              value={instruction}
-              onChange={(event) => setInstruction(event.target.value)}
-              placeholder={
-                kind === 'video' ? 'Under 5 minutes…' : 'Five questions, mixed difficulty…'
-              }
+    <>
+      {showTools ? (
+        <aside className="lesson-step-resource-tools" aria-label={`Resources for ${step.title}`}>
+          {resource?.status === 'ready' ? (
+            <LessonResourceOpenButton resource={resource} onUpdate={onUpdate} primary />
+          ) : (
+            <button
+              ref={createButton}
+              type="button"
+              className="lesson-resource-primary"
+              disabled={disabled || creating || quizSetup}
+              onPointerDown={(event) => {
+                // Keep the rich-text toolbar from moving this button before the click lands.
+                event.preventDefault();
+              }}
+              onClick={() => {
+                if (kind === 'quiz') setQuizSetup(true);
+                else void generate();
+              }}
+            >
+              {creating
+                ? kind === 'video'
+                  ? 'Finding video…'
+                  : 'Creating…'
+                : kind === 'video'
+                  ? 'Find video'
+                  : `Create ${kind === 'quiz' && /\b(?:test|exam)\b/i.test(step.title) ? 'test' : kind}`}
+            </button>
+          )}
+          {availableKinds.length > 1 ? (
+            <label className="lesson-resource-kind">
+              <span className="visually-hidden">Resource type for {step.title}</span>
+              <select
+                value={kind}
+                disabled={creating || quizSetup}
+                onChange={(event) => {
+                  setChoice(event.target.value as LessonResourceKind);
+                  setError('');
+                }}
+              >
+                {availableKinds.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {labels[kind]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {kind !== 'quiz' && resource?.status !== 'ready' && !creating ? (
+            <details className="lesson-resource-options">
+              <summary>Options</summary>
+              <label>
+                <span>{kind === 'video' ? 'Video preferences' : 'Instructions'}</span>
+                <textarea
+                  rows={2}
+                  maxLength={1000}
+                  value={instruction}
+                  onChange={(event) => setInstruction(event.target.value)}
+                  placeholder={
+                    kind === 'video' ? 'Under 5 minutes…' : 'Five questions, mixed difficulty…'
+                  }
+                />
+              </label>
+            </details>
+          ) : null}
+          {creating ? (
+            <span role="status" className="resource-tool-status">
+              {kind === 'video' ? 'Searching' : 'Hobie is drafting'}
+            </span>
+          ) : null}
+          {editing && resource?.status === 'ready' ? (
+            <span className="resource-tool-status">Saved to resources</span>
+          ) : null}
+          {editing && (error || resource?.status === 'failed') ? (
+            <p className="resource-tool-error" role="alert">
+              {error || resource?.error || 'Could not create this resource. Retry above.'}
+            </p>
+          ) : null}
+          {quizSetup ? (
+            <QuizSetup
+              step={step}
+              subject={subject}
+              lessonDurationMinutes={lessonDurationMinutes}
+              initialInstruction={instruction}
+              onDismiss={(restoreFocus) => {
+                setQuizSetup(false);
+                if (restoreFocus) requestAnimationFrame(() => createButton.current?.focus());
+              }}
+              onCreate={(preferences, notes) => {
+                setQuizSetup(false);
+                setInstruction(notes);
+                void generate(preferences, notes);
+              }}
             />
-          </label>
-        </details>
-      ) : null}
-      {creating ? (
-        <span role="status" className="resource-tool-status">
-          {kind === 'video' ? 'Searching' : 'Hobie is drafting'}
-        </span>
-      ) : null}
-      {resource?.status === 'ready' ? (
-        <span className="resource-tool-status">Saved to resources</span>
-      ) : null}
-      {error || resource?.status === 'failed' ? (
-        <p className="resource-tool-error" role="alert">
-          {error || resource?.error || 'Could not create this resource. Retry above.'}
-        </p>
+          ) : null}
+        </aside>
       ) : null}
       {opened ? (
         <LessonResourceEditor
           resource={opened}
-          onUpdate={(resource) => {
-            setOpened(resource);
-            onUpdate(resource);
+          onUpdate={(next) => {
+            setOpened(next);
+            onUpdate(next);
           }}
           onClose={() => setOpened(null)}
         />
       ) : null}
-      {quizSetup ? (
-        <QuizSetup
-          step={step}
-          subject={subject}
-          onDismiss={(restoreFocus) => {
-            setQuizSetup(false);
-            if (restoreFocus) requestAnimationFrame(() => createButton.current?.focus());
-          }}
-          onCreate={(preferences) => {
-            setQuizSetup(false);
-            void generate(preferences);
-          }}
-        />
-      ) : null}
-    </aside>
+    </>
   );
 }
 
@@ -639,7 +739,7 @@ export function LessonResourceLibrary({
           <div>
             <strong>{resource.document?.title ?? resource.video?.title}</strong>
             <span>
-              {labels[resource.kind]}
+              {resourceLabel(resource)}
               {resource.video ? ` · ${resource.video.source}` : ''}
             </span>
           </div>

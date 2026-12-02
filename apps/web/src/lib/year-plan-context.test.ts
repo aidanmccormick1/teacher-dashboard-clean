@@ -8,6 +8,16 @@ const sections = [
 ];
 
 describe('Year Plan URL context', () => {
+  it('preserves the calendar weeks view in the URL', () => {
+    const context = resolveYearPlanContext(
+      new URLSearchParams('course=spanish&section=5c&view=weeks'),
+      courses,
+      sections,
+      null
+    );
+    expect(context.view).toBe('weeks');
+    expect(yearPlanSearch(context)).toBe('view=weeks&course=spanish&section=5c');
+  });
   it('keeps a valid Class Group as durable date-projection context', () => {
     expect(
       resolveYearPlanContext(

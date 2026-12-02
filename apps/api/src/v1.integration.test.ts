@@ -60,7 +60,8 @@ async function runMigrations() {
       '0027_curriculum_invitations.sql',
       '0028_shared_lesson_import.sql',
       '0029_lesson_edit_revision.sql',
-      '0032_lesson_resources.sql'
+      '0032_lesson_resources.sql',
+      '0033_year_plan_weeks.sql'
     ])
       await pool.query(await readFile(path.join(migrationsDir, migration), 'utf8'));
     return;
@@ -97,7 +98,8 @@ async function runMigrations() {
     '0027_curriculum_invitations.sql',
     '0028_shared_lesson_import.sql',
     '0029_lesson_edit_revision.sql',
-    '0032_lesson_resources.sql'
+    '0032_lesson_resources.sql',
+    '0033_year_plan_weeks.sql'
   ];
 
   for (const fileName of migrationFiles) {
@@ -186,6 +188,43 @@ describeIf('v1 integration (requires RUN_INTEGRATION_DB_TESTS=1 and local Postgr
 
   afterAll(async () => {
     await app.close();
+  });
+
+  describe('year plan week settings', () => {
+    it('saves settings per teacher without changing other preferences', async () => {
+      const settings = {
+        schoolYearId: '11111111-1111-4111-8111-111111111111',
+        firstWeekDate: '2026-08-19',
+        termStartDates: ['2026-11-30', '2027-03-01']
+      };
+      const saved = await app.inject({
+        method: 'PATCH',
+        url: '/v1/preferences',
+        headers: teacherHeaders,
+        payload: { walkthroughDismissed: true, yearPlanWeeks: settings }
+      });
+      expect(saved.statusCode).toBe(200);
+      expect(saved.json()).toMatchObject({ walkthroughDismissed: true, yearPlanWeeks: settings });
+      const fetched = await app.inject({
+        method: 'GET',
+        url: '/v1/preferences',
+        headers: teacherHeaders
+      });
+      expect(fetched.json()).toMatchObject({ walkthroughDismissed: true, yearPlanWeeks: settings });
+      const other = await app.inject({
+        method: 'GET',
+        url: '/v1/preferences',
+        headers: otherTeacherHeaders
+      });
+      expect(other.json().yearPlanWeeks).toBeNull();
+      const invalid = await app.inject({
+        method: 'PATCH',
+        url: '/v1/preferences',
+        headers: teacherHeaders,
+        payload: { yearPlanWeeks: { ...settings, firstWeekDate: '2026-02-30' } }
+      });
+      expect(invalid.statusCode).toBe(400);
+    });
   });
 
   describe('account email', () => {

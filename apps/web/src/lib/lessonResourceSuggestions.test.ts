@@ -15,7 +15,7 @@ describe('lesson resource suggestions', () => {
     ['Guided practice', 'Practise the new concept together.', 'Practice', null],
     ['Teacher explanation', 'Introduce the topic and demonstrate the skill.', 'Instruction', null],
     ['End-of-lesson quiz', 'Students complete a short quiz.', 'Assessment', 'quiz'],
-    ['Written quiz', 'Students answer in writing.', 'Assessment', 'quiz'],
+    ['Written quiz', 'Students answer in writing.', 'Assessment', null],
     [
       'Independent work',
       '<p>Students fill in a worksheet about food chains.</p>',
@@ -79,7 +79,7 @@ describe('lesson resource suggestions', () => {
       'Video: food chains',
       'Identify the producer and consumers while watching.',
       'Instruction',
-      'video'
+      null
     ],
     ['Watch a clip', 'Identify how the characters respond.', 'Instruction', 'video'],
     ['Explore energy', 'Watch an animation of energy transfer.', 'Instruction', 'video'],
@@ -107,7 +107,15 @@ describe('lesson resource suggestions', () => {
       'Practice',
       'video'
     ],
-    ['Quiz', 'An oral quiz with no written responses.', 'Assessment', null]
+    ['Quiz', 'An oral quiz with no written responses.', 'Assessment', null],
+    ['Video', null, 'Instruction', null],
+    ['Quiz', null, 'Assessment', null],
+    ['Worksheet', 'Students work in groups.', 'Practice', null],
+    ['Written test', 'Students take a written test on food chains.', 'Assessment', 'quiz'],
+    ['End-of-lesson exam', 'Administer the exam independently.', 'Assessment', 'quiz'],
+    ['Lab investigation', 'Conduct a test of water acidity.', 'Activity', null],
+    ['Video discussion', 'Watch students discuss a video they found.', 'Discussion', null],
+    ['Prepare for assessment', 'Find discussion questions about the video.', 'Instruction', null]
   ] as const)('%s suggests only a relevant resource', (title, description, stepType, expected) => {
     expect(suggestedResourceKind({ title, description, stepType })).toBe(expected);
   });

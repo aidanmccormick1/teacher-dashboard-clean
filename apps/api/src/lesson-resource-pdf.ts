@@ -41,7 +41,9 @@ export async function renderLessonResourcePdf(
   fontBytes ??= readFile(new URL('../assets/NotoSans-Regular.ttf', import.meta.url));
   const font = await pdf.embedFont(await fontBytes, { subset: true });
   pdf.setTitle(document.title);
-  pdf.setSubject(options.answers ? 'Teacher answer key' : options.kind);
+  pdf.setSubject(
+    options.answers ? 'Teacher answer key' : (document.assessmentType ?? options.kind)
+  );
   const margin = 54;
   const width = 504;
   let page = pdf.addPage([612, 792]);
@@ -63,12 +65,35 @@ export async function renderLessonResourcePdf(
       y -= size * 1.55;
     }
   };
-  text(options.answers ? 'ANSWER KEY' : options.kind === 'quiz' ? 'QUIZ' : 'WORKSHEET', 9, 0, gray);
+  text(
+    options.answers
+      ? 'ANSWER KEY'
+      : options.kind === 'quiz'
+        ? document.assessmentType === 'test'
+          ? 'TEST'
+          : 'QUIZ'
+        : 'WORKSHEET',
+    9,
+    0,
+    gray
+  );
   y -= 8;
   text(document.title, 20);
   if (options.courseName) {
     y -= 2;
     text(options.courseName, 10, 0, gray);
+  }
+  const details = [
+    options.kind === 'quiz'
+      ? `${document.questions.reduce((sum, question) => sum + question.points, 0)} points`
+      : '',
+    document.timeLimitMinutes ? `${document.timeLimitMinutes} minutes` : ''
+  ]
+    .filter(Boolean)
+    .join('  |  ');
+  if (details) {
+    y -= 4;
+    text(details, 10, 0, gray);
   }
   y -= 20;
   if (!options.answers) {

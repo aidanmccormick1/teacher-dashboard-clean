@@ -182,13 +182,6 @@
   color: var(--course-muted);
 }
 
-.course-unit-number {
-  flex: 0 0 24px;
-  color: var(--course-muted);
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-}
-
 .course-unit-name {
   flex: 1;
   font-size: 0.9rem;
@@ -260,11 +253,6 @@
 .course-back-link:hover,
 .course-empty a:hover {
   text-decoration: underline;
-}
-
-.course-lesson-list a > span {
-  color: var(--course-muted);
-  min-width: 20px;
 }
 
 .course-inline-form {
@@ -545,14 +533,13 @@
   }
   .course-unit-toggle {
     display: grid;
-    grid-template-columns: 12px 20px minmax(0, 1fr);
+    grid-template-columns: 12px minmax(0, 1fr);
     gap: 3px 6px;
   }
   .course-unit-count {
-    grid-column: 3;
+    grid-column: 2;
   }
-  .course-unit-chevron,
-  .course-unit-number {
+  .course-unit-chevron {
     grid-row: 1 / 3;
   }
   .course-unit-content {

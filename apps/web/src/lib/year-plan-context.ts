@@ -1,4 +1,4 @@
-export type YearPlanView = 'timeline' | 'outline';
+export type YearPlanView = 'timeline' | 'outline' | 'weeks';
 
 export type YearPlanOption = { id: string; courseId?: string };
 
@@ -37,7 +37,11 @@ export function resolveYearPlanContext(
       : courseSections.length === 1
         ? courseSections[0]!.id
         : null;
-  return { courseId, sectionId, view: requestedView === 'outline' ? 'outline' : 'timeline' };
+  return {
+    courseId,
+    sectionId,
+    view: requestedView === 'outline' || requestedView === 'weeks' ? requestedView : 'timeline'
+  };
 }
 
 export function yearPlanSearch(context: YearPlanContext): string {

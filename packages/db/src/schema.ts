@@ -453,6 +453,11 @@ export const teacherPreferences = pgTable(
     walkthroughDismissed: boolean('walkthrough_dismissed').notNull().default(false),
     setupStep: text('setup_step').notNull().default('schedule'),
     returnPath: text('return_path'),
+    yearPlanWeeks: jsonb('year_plan_weeks').$type<{
+      schoolYearId: string;
+      firstWeekDate: string;
+      termStartDates: string[];
+    }>(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
   },

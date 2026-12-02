@@ -53,7 +53,8 @@ const migrationFiles = [
   '0026_feedback.sql',
   '0027_curriculum_invitations.sql',
   '0028_shared_lesson_import.sql',
-  '0029_lesson_edit_revision.sql'
+  '0029_lesson_edit_revision.sql',
+  '0033_year_plan_weeks.sql'
 ];
 
 const truncateSql = `
@@ -180,7 +181,8 @@ async function runMigrations() {
     for (const migration of [
       '0027_curriculum_invitations.sql',
       '0028_shared_lesson_import.sql',
-      '0029_lesson_edit_revision.sql'
+      '0029_lesson_edit_revision.sql',
+      '0033_year_plan_weeks.sql'
     ])
       await pool.query(await readFile(path.join(migrationsDir, migration), 'utf8'));
     return;

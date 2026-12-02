@@ -4,10 +4,49 @@ import {
   suggestedQuizCount,
   suggestedQuizFormat
 } from './quizSetupSuggestions.js';
+import {
+  defaultQuestionMix,
+  formatFromMix,
+  suggestedAssessmentType,
+  suggestedQuestionMix
+} from './quizSetupSuggestions.js';
 
 const step = { title: 'Food chains quiz', description: null, durationMinutes: 10 };
 
 describe('quiz setup suggestions', () => {
+  it('follows explicit true/false or essay instructions, with balanced counts for named types', () => {
+    expect(
+      suggestedQuestionMix({ ...step, description: 'Take a true or false quiz.' }, 5, 'mixed')
+    ).toEqual({ multiple_choice: 0, true_false: 5, short_answer: 0, extended_response: 0 });
+    expect(
+      suggestedQuestionMix(
+        { ...step, description: 'Complete short answers and extended responses.' },
+        7,
+        'written'
+      )
+    ).toEqual({ multiple_choice: 0, true_false: 0, short_answer: 4, extended_response: 3 });
+    expect(
+      suggestedQuestionMix({ ...step, description: 'No essays.' }, 5, 'multiple_choice')
+        .extended_response
+    ).toBe(0);
+  });
+  it('uses a test default only for a test step, and allows a longer suggested test', () => {
+    expect(suggestedAssessmentType({ ...step, title: 'Chapter test' })).toBe('test');
+    expect(suggestedAssessmentType({ ...step, title: 'Quiz: test your knowledge' })).toBe('quiz');
+    expect(suggestedQuizCount(null, 'mixed', 'balanced', 'test')).toBe(12);
+    expect(suggestedQuizCount(45, 'mixed', 'balanced', 'test')).toBe(20);
+  });
+  it('balances a preset mix without losing questions and understands custom choice and written types', () => {
+    const mix = defaultQuestionMix(7, 'mixed');
+    expect(mix.multiple_choice + mix.short_answer).toBe(7);
+    expect(formatFromMix(mix)).toBe('mixed');
+    expect(
+      formatFromMix({ multiple_choice: 0, true_false: 4, short_answer: 0, extended_response: 0 })
+    ).toBe('multiple_choice');
+    expect(
+      formatFromMix({ multiple_choice: 0, true_false: 0, short_answer: 2, extended_response: 3 })
+    ).toBe('written');
+  });
   it('connects the focus examples to the course subject and supports missing subjects', () => {
     expect(quizFocusExamples('Biology')[1]).toBe('Explain or predict what happens.');
     expect(quizFocusExamples('Mathematics')[1]).toBe('Solve a problem in a new situation.');
