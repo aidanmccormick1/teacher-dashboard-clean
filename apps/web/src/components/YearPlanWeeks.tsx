@@ -138,7 +138,7 @@ export function YearPlanWeeks({
         date <= schoolYear.endDate &&
         termWeeks[index] &&
         firstWeek !== undefined &&
-        termWeeks[index]! > firstWeek
+        termWeeks[index] > firstWeek
     ) &&
     new Set(termWeeks).size === termWeeks.length
   );
