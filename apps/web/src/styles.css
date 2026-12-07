@@ -403,7 +403,7 @@ a {
 
 .sidebar a {
   padding: 13px 14px;
-  border-radius: var(--radius-sm);
+  border-radius: 16px;
   font-weight: 600;
   color: var(--muted);
   transition:
@@ -6048,15 +6048,17 @@ button,
     justify-content: flex-start;
     align-content: flex-start;
     margin-top: 14px;
-    gap: 4px;
+    gap: 8px !important;
   }
   #primary-navigation > a {
-    height: 48px;
-    min-height: 48px;
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px;
     margin: 0;
-    padding: 0 14px;
-    flex: 0 0 48px;
+    padding: 0 16px !important;
+    flex: 0 0 52px !important;
     align-items: center;
+    border-radius: 16px;
   }
   .sidebar-secondary {
     margin-top: 18px;
