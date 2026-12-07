@@ -39,10 +39,10 @@ export function HobieDraftingIllustration() {
         viewBox="0 0 150 112"
         fill="none"
       >
-        <path d="M20 7h90l17 18v79H20z" fill="#fffdf7" stroke="#9caea2" />
-        <path d="M110 7v18h17" stroke="#9caea2" />
-        <path d="M34 29h49" stroke="#29445a" strokeWidth="3" strokeLinecap="round" />
-        <g stroke="#789087" strokeWidth="2" strokeLinecap="round">
+        <path d="M20 7h90l17 18v79H20z" fill="#ffffff" stroke="#222222" />
+        <path d="M110 7v18h17" stroke="#222222" />
+        <path d="M34 29h49" stroke="#111111" strokeWidth="3" strokeLinecap="round" />
+        <g stroke="#555555" strokeWidth="2" strokeLinecap="round">
           <path className="hobie-drafting-line" d="M34 45h66" />
           <path className="hobie-drafting-line" d="M34 58h55" />
           <path className="hobie-drafting-line" d="M34 71h64" />
@@ -58,12 +58,12 @@ export function HobieDraftingIllustration() {
       <svg className="hobie-drafting-pencil" width="42" height="42" viewBox="0 0 42 42" fill="none">
         <path
           d="m8 33 3-11L29 4l8 8-18 18-11 3Z"
-          fill="#d9ae5f"
-          stroke="#29445a"
+          fill="#f2cc12"
+          stroke="#111111"
           strokeWidth="1.5"
           strokeLinejoin="round"
         />
-        <path d="m11 22 8 8M26 7l8 8M8 33l5-1-4-4-1 5Z" fill="#29445a" stroke="#29445a" />
+        <path d="m11 22 8 8M26 7l8 8M8 33l5-1-4-4-1 5Z" fill="#111111" stroke="#111111" />
       </svg>
     </div>
   );

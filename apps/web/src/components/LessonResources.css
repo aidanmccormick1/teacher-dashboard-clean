@@ -12,7 +12,7 @@
   gap: 8px;
   min-width: 0;
   padding-left: 16px;
-  border-left: 1px solid #d9e5da;
+  border-left: 1px solid #e2e2e2;
 }
 .resource-assessment-settings {
   display: flex;
@@ -27,7 +27,7 @@
   min-height: 44px;
   width: 100%;
   background: white;
-  color: #243e31;
+  color: #393939;
 }
 
 .lesson-resource-primary,
@@ -38,9 +38,9 @@
   width: 100%;
   min-height: 50px;
   padding: 12px;
-  border: 1px solid #315b3b;
+  border: 1px solid #525252;
   border-radius: 10px;
-  background: #315b3b;
+  background: #525252;
   color: white;
   font-weight: 700;
   text-align: center;
@@ -49,7 +49,7 @@
 }
 
 .lesson-resource-primary:hover {
-  background: #24462c;
+  background: #3f3f3f;
 }
 .lesson-resource-primary:active {
   transform: translateY(1px);
@@ -61,7 +61,7 @@
 .lesson-resource-kind select {
   width: 100%;
   min-height: 44px;
-  background: #fff;
+  background: #ffffff;
 }
 .lesson-resource-options {
   font-size: 0.8rem;
@@ -82,12 +82,12 @@
   resize: vertical;
 }
 .resource-tool-status {
-  color: #45604a;
+  color: #5a5a5a;
   font-size: 0.75rem;
 }
 .resource-tool-error {
   font-size: 0.8rem;
-  color: #963e27;
+  color: #b42318;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -107,7 +107,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 0;
-  border-bottom: 1px solid #dce5dd;
+  border-bottom: 1px solid #e3e3e3;
 }
 .lesson-generated-resources > li > div,
 .shared-generated-resources > li > div {
@@ -122,7 +122,7 @@
 }
 .lesson-generated-resources span {
   display: block;
-  color: #4e6253;
+  color: #5d5d5d;
   font-size: 0.75rem;
   margin-top: 3px;
 }
@@ -139,14 +139,14 @@
   width: min(900px, calc(100vw - 24px));
   max-height: 92dvh;
   padding: 0;
-  border: 1px solid #b9c8bd;
+  border: 1px solid #c4c4c4;
   border-radius: 16px;
-  background: #f2f4f0;
-  color: #1f2a24;
-  box-shadow: 0 20px 70px #172b2240;
+  background: #f3f3f3;
+  color: #272727;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.251);
 }
 .lesson-resource-dialog::backdrop {
-  background: #14241fcc;
+  background: rgba(33, 33, 33, 0.8);
 }
 .resource-editor-header,
 .resource-editor-footer {
@@ -157,25 +157,25 @@
   flex-wrap: wrap;
   gap: 10px;
   padding: 16px 24px;
-  background: #fffdf8;
+  background: #fff5bf;
 }
 .resource-editor-header {
   top: 0;
   justify-content: space-between;
-  border-bottom: 1px solid #d5dfd6;
+  border-bottom: 1px solid #dcdcdc;
 }
 .resource-editor-header h2 {
   margin: 0;
   font-size: 1.2rem;
 }
 .resource-editor-header span {
-  color: #4a6050;
+  color: #5b5b5b;
   font-size: 0.8rem;
 }
 .resource-editor-footer {
   bottom: 0;
   justify-content: flex-end;
-  border-top: 1px solid #d5dfd6;
+  border-top: 1px solid #dcdcdc;
 }
 .resource-editor-header button,
 .resource-editor-footer button {
@@ -193,7 +193,7 @@
   margin: 0 auto;
   padding: clamp(18px, 4vw, 48px);
   background: white;
-  border: 1px solid #dfe3dd;
+  border: 1px solid #e2e2e2;
 }
 .resource-document-kind {
   margin: 0 0 12px;
@@ -206,17 +206,17 @@
   margin-bottom: 14px;
 }
 .resource-document-paper label > span {
-  color: #4b5f50;
+  color: #5a5a5a;
   font-size: 0.75rem;
 }
 .resource-document-paper :is(input, textarea) {
   width: 100%;
   min-width: 0;
   padding: 10px;
-  border: 1px solid #c9d5cb;
+  border: 1px solid #d2d2d2;
   border-radius: 5px;
   background: white;
-  color: #202c24;
+  color: #292929;
   font: inherit;
 }
 .resource-document-paper textarea {
@@ -241,7 +241,7 @@
 .resource-question-list > li {
   padding: 0 0 24px 6px;
   margin-bottom: 24px;
-  border-bottom: 1px solid #dfe4df;
+  border-bottom: 1px solid #e3e3e3;
 }
 .resource-question-settings {
   display: flex;
@@ -276,7 +276,7 @@
 .lesson-step-resource-tools :is(button, a, select, textarea, summary):focus-visible,
 .lesson-generated-resources button:focus-visible,
 .shared-generated-resources a:focus-visible {
-  outline: 3px solid #315b3b;
+  outline: 3px solid #525252;
   outline-offset: 3px;
 }
 .lesson-resource-dialog button:disabled {
@@ -293,7 +293,7 @@
     grid-row: 2;
     padding: 12px 0 0;
     border-left: 0;
-    border-top: 1px solid #d9e5da;
+    border-top: 1px solid #e2e2e2;
   }
   .lesson-document-page .step-actions {
     grid-column: 3;

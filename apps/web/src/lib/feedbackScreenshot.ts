@@ -25,7 +25,7 @@ export async function captureFeedbackScreenshot(): Promise<string> {
         canvasHeight: height,
         pixelRatio: Math.min(1, 2000 / Math.max(width, height)),
         skipFonts: true,
-        backgroundColor: '#f7f7f5',
+        backgroundColor: '#ffffff',
         // Margins offset scrolled content while keeping fixed toolbars in the viewport.
         style: {
           marginTop: `${-scrollY}px`,

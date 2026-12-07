@@ -56,6 +56,7 @@ const ConfigSchema = z.object({
   FEEDBACK_EMAIL_FROM: optionalStringFromEnv,
   FEEDBACK_S3_BUCKET: optionalStringFromEnv,
   APP_PUBLIC_URL: optionalUrlFromEnv,
+  MCP_PUBLIC_URL: optionalUrlFromEnv,
   FEEDBACK_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
   SENTRY_DSN: optionalStringFromEnv
 });
@@ -66,6 +67,14 @@ export function loadConfig(): AppConfig {
   const config = ConfigSchema.parse(process.env);
   if (config.NODE_ENV === 'production' && config.DEV_AUTH_ENABLED) {
     throw new Error('DEV_AUTH_ENABLED cannot be enabled in production.');
+  }
+  if (
+    config.NODE_ENV === 'production' &&
+    (config.APP_PUBLIC_URL?.startsWith('https://') !== true ||
+      (config.MCP_PUBLIC_URL?.startsWith('https://') !== true &&
+        process.env.RENDER_EXTERNAL_URL?.startsWith('https://') !== true))
+  ) {
+    throw new Error('APP_PUBLIC_URL and an HTTPS MCP public URL are required in production.');
   }
   return config;
 }

@@ -18,5 +18,7 @@ declare module 'fastify' {
 
   interface FastifyRequest {
     principal: RequestPrincipal | null;
+    mcpTokenScopes: string[] | null;
+    authenticatedWithMcpToken: boolean;
   }
 }

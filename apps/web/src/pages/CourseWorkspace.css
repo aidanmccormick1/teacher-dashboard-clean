@@ -9,7 +9,7 @@
   display: grid;
   gap: 18px;
   color: var(--ink);
-  --course-muted: #59636f;
+  --course-muted: #626262;
 }
 
 .course-workspace-header,
@@ -135,7 +135,7 @@
 
 .course-workspace :is(button, a, summary, input, select):focus-visible,
 .courses-page :is(button, a, summary, input, select):focus-visible {
-  outline: 2px solid #29445a;
+  outline: 2px solid #414141;
   outline-offset: 3px;
 }
 
@@ -143,7 +143,7 @@
   width: 100%;
   min-width: 0;
   min-height: 44px;
-  border-color: #75808c;
+  border-color: #7f7f7f;
 }
 
 .course-unit-row + .course-unit-row {
@@ -172,7 +172,7 @@
 
 .course-unit-toggle:hover,
 .course-unit-toggle:active {
-  background: #f2f5f3;
+  background: #f4f4f4;
   transform: none;
 }
 
@@ -201,19 +201,19 @@
   min-height: 44px;
   gap: 6px;
   padding: 6px 10px;
-  border: 1px solid #75808c;
+  border: 1px solid #7f7f7f;
   border-radius: 5px;
-  color: #47515c;
-  background: #eef0f2;
+  color: #505050;
+  background: #f0f0f0;
   font-size: 0.75rem;
   font-weight: 650;
   box-shadow: none;
 }
 
 .course-workspace .course-slides-status.has-slides {
-  color: #634700;
-  background: #fff0b3;
-  border-color: #a47a09;
+  color: #111111;
+  background: #fff5bf;
+  border-color: #a98804;
 }
 
 .course-workspace .course-slides-status:hover {
@@ -259,7 +259,7 @@
   display: grid;
   gap: 12px;
   padding: 16px;
-  background: #f7f9f8;
+  background: #f9f9f9;
 }
 
 .course-inline-form label,
@@ -434,7 +434,7 @@
 }
 
 .course-workspace .course-field-error {
-  color: #923e35;
+  color: #b42318;
   font-size: 0.8rem;
 }
 

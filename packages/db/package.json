@@ -6,7 +6,7 @@
   "main": "dist/client.js",
   "types": "src/client.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.json --noCheck",
+    "build": "esbuild src/client.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/client.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src --ext .ts",
     "test": "vitest run --passWithNoTests",

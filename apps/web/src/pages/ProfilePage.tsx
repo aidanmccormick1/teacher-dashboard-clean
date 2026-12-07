@@ -20,6 +20,10 @@ type ProfileForm = {
 };
 
 const PROFILE_STORAGE_KEY = 'teacheros_profile_draft_v1';
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3001').replace(
+  /\/+$/,
+  ''
+);
 const emptyProfile: ProfileForm = {
   fullName: '',
   preferredName: '',
@@ -73,6 +77,232 @@ function mergeApiProfile(current: ProfileForm, profile: ProfileResponse): Profil
     subjects: profile.profile?.subjects.join(', ') ?? current.subjects,
     grades: profile.profile?.grades.join(', ') ?? current.grades
   };
+}
+
+type McpConnection = {
+  clientId: string;
+  clientName: string;
+  connectedAt: string;
+  lastUsedAt: string | null;
+  scopes: string[];
+};
+
+function formatConnectionDate(value: string | null) {
+  if (!value) return 'Not used yet';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'Not used yet'
+    : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+function AiConnectionsSection() {
+  const api = useApiClient();
+  const [connections, setConnections] = useState<McpConnection[]>([]);
+  const [endpoint, setEndpoint] = useState(`${API_BASE_URL}/mcp`);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [revokingClientId, setRevokingClientId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [setupGuideOpen, setSetupGuideOpen] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+    void api
+      .feedbackRequest<{ endpoint?: string; connections: McpConnection[] }>('/v1/mcp/connections')
+      .then((result) => {
+        if (!cancelled) {
+          setConnections(result.connections);
+          if (result.endpoint) setEndpoint(result.endpoint);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled)
+          setLoadError(err instanceof ApiError ? err.message : 'Could not load AI connections.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
+
+  const copyEndpoint = async () => {
+    try {
+      await navigator.clipboard.writeText(endpoint);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setActionMessage('Copy is unavailable in this browser. Select the endpoint and copy it.');
+    }
+  };
+
+  const revoke = async (connection: McpConnection) => {
+    if (!window.confirm(`Disconnect ${connection.clientName} from TeacherOS?`)) return;
+    setRevokingClientId(connection.clientId);
+    setActionMessage(null);
+    try {
+      await api.feedbackRequest(`/v1/mcp/connections/${encodeURIComponent(connection.clientId)}`, {
+        method: 'DELETE'
+      });
+      setConnections((current) => current.filter((item) => item.clientId !== connection.clientId));
+      setActionMessage(`${connection.clientName} was disconnected.`);
+    } catch (err) {
+      setActionMessage(
+        err instanceof ApiError ? err.message : `Could not disconnect ${connection.clientName}.`
+      );
+    } finally {
+      setRevokingClientId(null);
+    }
+  };
+
+  return (
+    <article className="card stack profile-section mcp-profile-section">
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">AI access</p>
+          <h2>AI connections</h2>
+          <p>Connect ChatGPT or another MCP-compatible assistant to your TeacherOS workspace.</p>
+        </div>
+      </div>
+
+      <div className="mcp-endpoint-card">
+        <div>
+          <strong>TeacherOS MCP server</strong>
+          <p>Use this address in your AI client. Sign in to TeacherOS when it asks to connect.</p>
+          <code>{endpoint}</code>
+        </div>
+        <button className="secondary" type="button" onClick={() => void copyEndpoint()}>
+          {copied ? 'Copied' : 'Copy address'}
+        </button>
+      </div>
+
+      {actionMessage ? (
+        <p className="notice" role="status" aria-live="polite">
+          {actionMessage}
+        </p>
+      ) : null}
+      {loadError ? (
+        <p className="notice warning" role="alert">
+          {loadError}
+        </p>
+      ) : null}
+      {loading ? (
+        <p className="muted" role="status">
+          Loading connected assistants…
+        </p>
+      ) : null}
+      {!loading && !loadError && connections.length === 0 ? (
+        <p className="mcp-connections-empty">
+          No AI assistants are connected. Your TeacherOS workspace stays private until you approve a
+          connection request.
+        </p>
+      ) : null}
+      {connections.length > 0 ? (
+        <ul className="mcp-connections-list" aria-label="Connected AI assistants">
+          {connections.map((connection) => {
+            const canWrite = connection.scopes.includes('teacheros:write');
+            const canUseAi = connection.scopes.includes('teacheros:ai');
+            const persistent = connection.scopes.includes('offline_access');
+            return (
+              <li key={connection.clientId} className="mcp-connection-row">
+                <div className="mcp-connection-copy">
+                  <strong>{connection.clientName}</strong>
+                  <span>{canWrite ? 'Can add and manage content' : 'Read access only'}</span>
+                  {canUseAi ? (
+                    <small>Can send prompts to TeacherOS AI for draft generation</small>
+                  ) : null}
+                  <small>Last used: {formatConnectionDate(connection.lastUsedAt)}</small>
+                  <small>
+                    Connected:{' '}
+                    {new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
+                      new Date(connection.connectedAt)
+                    )}
+                    {persistent ? ' · Can refresh access' : ' · Access expires after one hour'}
+                  </small>
+                </div>
+                <button
+                  className="secondary mcp-disconnect-button"
+                  type="button"
+                  disabled={revokingClientId === connection.clientId}
+                  onClick={() => void revoke(connection)}
+                >
+                  {revokingClientId === connection.clientId ? 'Disconnecting…' : 'Disconnect'}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+
+      <footer className="mcp-setup-footer">
+        <div>
+          <strong>Need help connecting?</strong>
+          <p>Follow the steps for ChatGPT or another AI assistant.</p>
+        </div>
+        <button
+          className="secondary mcp-guide-toggle"
+          type="button"
+          aria-expanded={setupGuideOpen}
+          aria-controls="mcp-setup-guide"
+          onClick={() => setSetupGuideOpen((open) => !open)}
+        >
+          {setupGuideOpen ? 'Hide setup steps' : 'Show setup steps'}
+        </button>
+      </footer>
+
+      <section
+        className="mcp-setup-guide"
+        id="mcp-setup-guide"
+        aria-labelledby="mcp-guide-title"
+        hidden={!setupGuideOpen}
+      >
+        <div>
+          <p className="eyebrow">Connection guide</p>
+          <h3 id="mcp-guide-title">Connect TeacherOS to ChatGPT</h3>
+        </div>
+        <ol>
+          <li>Copy the TeacherOS MCP address above.</li>
+          <li>
+            In ChatGPT on the web, open <strong>Plugins</strong>, select <strong>+</strong>, then
+            choose <strong>Add custom MCP server</strong>. Enter the public HTTPS address and choose
+            OAuth for authentication. ChatGPT cannot connect directly to localhost; use a supported
+            Secure MCP Tunnel for a local server.
+          </li>
+          <li>
+            Create the connection and follow the sign-in prompt to approve it in TeacherOS. Read
+            access is required. Writing can add, edit, archive, restore, or delete content and
+            manage collaborators. AI drafting sends prompts and relevant lesson or schedule context
+            to your configured provider. Choose writing and AI drafting separately. AI drafts are
+            returned for review and are not saved automatically.
+          </li>
+          <li>
+            Add the new app to a ChatGPT conversation and try a read request first. ChatGPT may ask
+            you to confirm write actions.
+          </li>
+        </ol>
+        <p className="mcp-setup-note">
+          Using another AI client? Add this address as a remote MCP server, choose OAuth, and follow
+          its sign-in prompt to approve access in TeacherOS.
+        </p>
+        <p className="mcp-setup-note">
+          Full MCP access in ChatGPT is available on Business and Enterprise/Edu plans; Pro
+          connections are limited to read and fetch. Workspace permissions can also restrict who may
+          add custom servers.
+        </p>
+        <a
+          className="mcp-guide-link"
+          href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Read ChatGPT’s official connection guide <span aria-hidden="true">↗</span>
+        </a>
+      </section>
+    </article>
+  );
 }
 
 export function ProfilePage() {
@@ -338,6 +568,7 @@ export function ProfilePage() {
             </div>
           ) : null}
         </article>
+        <AiConnectionsSection />
         <article className="card stack profile-section">
           <div className="section-heading">
             <div>

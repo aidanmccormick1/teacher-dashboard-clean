@@ -24,6 +24,8 @@ import { feedbackRoutes } from './routes/feedback.js';
 import { startFeedbackDeliveryWorker } from './services/feedback-delivery.js';
 import { testAuthRoutes } from './routes/test-auth.js';
 import { v1Routes } from './routes/v1.js';
+import { mcpOAuthRoutes } from './routes/mcp-oauth.js';
+import { mcpRoutes } from './routes/mcp.js';
 
 // Schedule screenshots and PDFs are read in the browser and sent as data URLs
 // to the AI queue. A 10 MiB file grows to roughly 13.4 MiB when base64 encoded,
@@ -101,7 +103,12 @@ export async function createApp(config: AppConfig) {
       .map((value) => value.trim())
       .filter(Boolean),
     credentials: false,
-    exposedHeaders: [config.REQUEST_ID_HEADER],
+    exposedHeaders: [
+      config.REQUEST_ID_HEADER,
+      'WWW-Authenticate',
+      'MCP-Protocol-Version',
+      'Mcp-Session-Id'
+    ],
     // Course and class-group editing uses PATCH and permanent deletion uses
     // DELETE. Include them in preflight responses so browser requests reach
     // the API instead of failing as a generic network error.
@@ -140,6 +147,8 @@ export async function createApp(config: AppConfig) {
   }
   await app.register(authPlugin);
   await app.register(healthRoutes);
+  await app.register(mcpOAuthRoutes);
+  await app.register(mcpRoutes);
 
   await app.register(adminRoutes);
   await app.register(feedbackRoutes);

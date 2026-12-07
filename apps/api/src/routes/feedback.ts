@@ -1,4 +1,4 @@
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { pool } from '@teacheros/db';
@@ -6,6 +6,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import sharp from 'sharp';
 import { z } from 'zod';
 
+import { matchesFeedbackInboxPassword } from '../lib/feedback-password.js';
 import { createS3Client } from '../lib/s3.js';
 import { ensureUserFromPrincipal } from '../services/user-service.js';
 import { FeedbackSubmissionSchema } from '../services/feedback-sanitization.js';
@@ -53,15 +54,6 @@ async function requireSupport(request: FastifyRequest) {
   if (!matchesFeedbackInboxPassword(candidate, request.server.config.FEEDBACK_INBOX_PASSWORD))
     fail(403, 'Enter the developer inbox password.');
   return user;
-}
-export function matchesFeedbackInboxPassword(candidate: unknown, configured?: string): boolean {
-  const provided = createHash('sha256')
-    .update(typeof candidate === 'string' ? candidate : '')
-    .digest();
-  const expected = createHash('sha256')
-    .update(configured ?? 'Aiden')
-    .digest();
-  return timingSafeEqual(provided, expected);
 }
 async function authorizedReport(id: string, userId: string, support: boolean) {
   const result = await pool.query(

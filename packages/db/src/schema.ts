@@ -92,6 +92,67 @@ export const testAccounts = pgTable(
   (table) => [index('idx_test_accounts_session_token_hash').on(table.sessionTokenHash)]
 );
 
+export const mcpOAuthClients = pgTable('mcp_oauth_clients', {
+  clientId: text('client_id').primaryKey(),
+  clientName: text('client_name').notNull(),
+  redirectUris: text('redirect_uris').array().notNull(),
+  grantTypes: text('grant_types').array().notNull(),
+  responseTypes: text('response_types').array().notNull(),
+  tokenEndpointAuthMethod: text('token_endpoint_auth_method').notNull().default('none'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
+});
+
+export const mcpOAuthCodes = pgTable(
+  'mcp_oauth_codes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    codeHash: text('code_hash').notNull().unique(),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => mcpOAuthClients.clientId, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    redirectUri: text('redirect_uri').notNull(),
+    scopes: text('scopes').array().notNull(),
+    codeChallenge: text('code_challenge').notNull(),
+    codeChallengeMethod: text('code_challenge_method').notNull(),
+    resource: text('resource').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
+  },
+  (table) => [index('idx_mcp_oauth_codes_expiry').on(table.expiresAt)]
+);
+
+export const mcpOAuthTokens = pgTable(
+  'mcp_oauth_tokens',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    tokenHash: text('token_hash').notNull().unique(),
+    tokenType: text('token_type').notNull(),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => mcpOAuthClients.clientId, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    familyId: uuid('family_id').notNull(),
+    scopes: text('scopes').array().notNull(),
+    resource: text('resource').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
+  },
+  (table) => [
+    index('idx_mcp_oauth_tokens_user_client').on(table.userId, table.clientId),
+    index('idx_mcp_oauth_tokens_family').on(table.familyId),
+    index('idx_mcp_oauth_tokens_expiry').on(table.expiresAt)
+  ]
+);
+
 export const schools = pgTable('schools', {
   id: uuid('id').defaultRandom().primaryKey(),
   name: text('name').notNull(),

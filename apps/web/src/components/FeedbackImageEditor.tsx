@@ -71,7 +71,7 @@ export function FeedbackImageEditor({
     ctx.drawImage(image, 0, 0);
     for (const mark of [...marks, ...(draft ? [draft] : [])]) {
       ctx.lineWidth = Math.max(3, image.width / 450);
-      ctx.strokeStyle = '#c52f25';
+      ctx.strokeStyle = '#b42318';
       if (mark.tool === 'redact') {
         ctx.fillStyle = '#111111';
         ctx.fillRect(mark.x, mark.y, mark.endX - mark.x, mark.endY - mark.y);

@@ -334,7 +334,10 @@ export function TodayPage() {
                 {focus.room ? ` · ${focus.room}` : ''}
               </p>
             </div>
-            <Link className="button-link" to={classroomPath(focus.sectionId, focus.meetingTime)}>
+            <Link
+              className="button-link today-focus-action"
+              to={classroomPath(focus.sectionId, focus.meetingTime)}
+            >
               {focus.status === 'now' ? 'Open Classroom' : 'Prepare class'}
             </Link>
           </div>
@@ -351,7 +354,7 @@ export function TodayPage() {
               <div>
                 <p className="eyebrow">{focusLesson.isContinuation ? 'Continue' : 'Lesson'}</p>
                 <h3>{focusLesson.actual.title}</h3>
-                <progress max={100} value={focusProgress.percent} />
+                <progress aria-label="Lesson progress" max={100} value={focusProgress.percent} />
                 <small>
                   {focusProgress.completed}/{focusProgress.total} steps complete
                 </small>
@@ -388,10 +391,12 @@ export function TodayPage() {
             const plan =
               data.planning[occurrenceKey(meeting.sectionId, meeting.meetingTime)]?.planned ?? null;
             const display = lessonDisplay(resume, plan);
+            const isFocus =
+              focus?.sectionId === meeting.sectionId && focus.meetingTime === meeting.meetingTime;
             return (
               <Link
                 key={occurrenceKey(meeting.sectionId, meeting.meetingTime)}
-                className={`today-schedule-row ${meeting.status}`}
+                className={`today-schedule-row ${meeting.status}${isFocus ? ' is-focus' : ''}`}
                 to={classroomPath(meeting.sectionId, meeting.meetingTime)}
               >
                 <time>{timeRange(meeting.meetingTime, meeting.endTime)}</time>
@@ -421,7 +426,9 @@ export function TodayPage() {
                   {meeting.status === 'now'
                     ? 'Now'
                     : meeting.status === 'upcoming'
-                      ? 'Later'
+                      ? isFocus
+                        ? 'Up next'
+                        : 'Later'
                       : meeting.status === 'completed'
                         ? 'Open'
                         : 'Time TBD'}

@@ -6,6 +6,13 @@ import { createClerkClient, verifyToken } from '@clerk/backend';
 
 import { db, testAccounts } from '@teacheros/db';
 
+import { requiredMcpScopes } from '../lib/mcp-scopes.js';
+import {
+  getMcpAuthChallenge,
+  getMcpTokenPrincipal,
+  touchMcpAccessToken
+} from '../routes/mcp-oauth.js';
+
 const pilotToken = 'teacher-dashboard-pilot-2026';
 const clerkEmailCache = new Map<string, { email: string; expiresAt: number }>();
 
@@ -45,13 +52,20 @@ async function resolveClerkEmail(
 
 export const authPlugin = fp(async (app) => {
   app.decorateRequest('principal', null);
+  app.decorateRequest('mcpTokenScopes', null);
+  app.decorateRequest('authenticatedWithMcpToken', false);
 
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0] ?? '/';
     const devAuthEnabled = app.config.NODE_ENV === 'test' || app.config.DEV_AUTH_ENABLED;
     if (
+      request.method === 'OPTIONS' ||
       path.startsWith('/health') ||
       path.startsWith('/docs') ||
+      path === '/mcp' ||
+      path.startsWith('/mcp/') ||
+      path.startsWith('/oauth/') ||
+      path.startsWith('/.well-known/') ||
       (devAuthEnabled && path.startsWith('/v1/test-auth')) ||
       (request.method === 'GET' &&
         (/^\/v1\/public\/(?:lessons|curriculum)\/[0-9a-f-]{36}$/i.test(path) ||
@@ -81,6 +95,48 @@ export const authPlugin = fp(async (app) => {
     const token = authHeader.replace(/^Bearer\s+/i, '').trim();
     if (!token) {
       reply.code(401).send({ error: 'Invalid Authorization header', requestId: request.id });
+      return;
+    }
+
+    if (token.startsWith('teacheros_at_')) {
+      if (path.startsWith('/v1/mcp')) {
+        reply.code(403).send({ error: 'OAuth access tokens cannot manage MCP connections.' });
+        return;
+      }
+
+      const record = await getMcpTokenPrincipal(token, app.config);
+      if (!record) {
+        reply
+          .header('WWW-Authenticate', getMcpAuthChallenge(app.config))
+          .code(401)
+          .send({ error: 'Invalid or expired MCP access token', requestId: request.id });
+        return;
+      }
+
+      const requiredScopes = requiredMcpScopes(request.method, path);
+      if (!requiredScopes) {
+        reply.code(403).send({ error: 'This action is not available through an MCP connection.' });
+        return;
+      }
+      const missingScopes = requiredScopes.filter((scope) => !record.scopes.includes(scope));
+      if (missingScopes.length > 0) {
+        const scopeList = missingScopes.join(' ');
+        const scopeDescription = missingScopes.join(' and ');
+        const permissionWord = missingScopes.length === 1 ? 'permission' : 'permissions';
+        reply
+          .header(
+            'WWW-Authenticate',
+            getMcpAuthChallenge(app.config, scopeList, 'insufficient_scope')
+          )
+          .code(403)
+          .send({ error: `This connection requires the ${scopeDescription} ${permissionWord}.` });
+        return;
+      }
+
+      request.principal = { clerkUserId: record.clerkUserId, email: record.email };
+      request.mcpTokenScopes = record.scopes;
+      request.authenticatedWithMcpToken = true;
+      await touchMcpAccessToken(record.id);
       return;
     }
 

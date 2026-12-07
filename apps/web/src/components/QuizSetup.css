@@ -6,11 +6,11 @@
   overflow: hidden;
   margin: 0;
   padding: 18px;
-  border: 1px solid #b5c9bb;
+  border: 1px solid #c4c4c4;
   border-radius: 16px;
-  background: #fffdf8;
-  color: #243e31;
-  box-shadow: 0 12px 32px #1f2a3426;
+  background: #fff5bf;
+  color: #393939;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.149);
   animation: quiz-setup-enter 180ms ease-out both;
 }
 .lesson-quiz-setup:popover-open {
@@ -26,7 +26,7 @@
   align-items: center;
   gap: 12px;
   padding-bottom: 14px;
-  border-bottom: 1px solid #d5e1d5;
+  border-bottom: 1px solid #dedede;
 }
 .lesson-quiz-setup header > strong {
   flex: 1;
@@ -34,7 +34,7 @@
 }
 .lesson-quiz-setup header > span {
   font-size: 0.8rem;
-  color: #4b6054;
+  color: #5b5b5b;
 }
 .lesson-quiz-setup h3 {
   margin: 12px 0 14px;
@@ -47,7 +47,7 @@
   flex-shrink: 0;
   overflow: hidden;
   margin: 12px 0 0;
-  color: #4b6054;
+  color: #5b5b5b;
   font-size: 0.8rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -67,28 +67,28 @@
   display: grid;
   gap: 3px;
   padding: 12px;
-  border: 1px solid #bfcebf;
+  border: 1px solid #cacaca;
   border-radius: 8px;
   background: white;
-  color: #243e31;
+  color: #393939;
   text-align: left;
 }
 .quiz-setup-choice span {
   font-size: 0.8rem;
-  color: #4b6054;
+  color: #5b5b5b;
 }
 .quiz-setup-choice:hover {
-  border-color: #315b3b;
-  background: #f0f6ee;
+  border-color: #525252;
+  background: #f4f4f4;
 }
 .quiz-setup-choice:active {
-  background: #e1ecdf;
+  background: #e9e9e9;
 }
 .lesson-quiz-setup button[aria-pressed='true'] {
-  border-color: #315b3b;
-  box-shadow: inset 0 0 0 1px #315b3b;
-  background: #eaf3e7;
-  color: #243e31;
+  border-color: var(--accent-hover);
+  box-shadow: inset 0 0 0 1px var(--accent-hover);
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 .quiz-setup-count {
   display: flex;
@@ -112,10 +112,10 @@
   width: 64px;
   min-height: 44px;
   padding: 8px 4px;
-  border: 1px solid #bfcebf;
+  border: 1px solid #cacaca;
   border-radius: 8px;
   background: white;
-  color: #243e31;
+  color: #393939;
   font-size: 1rem;
   text-align: center;
   appearance: textfield;
@@ -126,16 +126,16 @@
   appearance: none;
 }
 .quiz-setup-number input[aria-invalid='true'] {
-  border-color: #a12832;
+  border-color: #b42318;
 }
 .quiz-setup-help {
   margin: 6px 0 0;
-  color: #4b6054;
+  color: #5b5b5b;
   font-size: 0.8rem;
   line-height: 1.4;
 }
 .quiz-setup-help[role='alert'] {
-  color: #a12832;
+  color: #b42318;
 }
 .quiz-setup-difficulty {
   display: grid;
@@ -146,10 +146,10 @@
 .quiz-setup-difficulty select {
   width: 100%;
   min-height: 44px;
-  border: 1px solid #bfcebf;
+  border: 1px solid #cacaca;
   border-radius: 8px;
   background: white;
-  color: #243e31;
+  color: #393939;
   font-size: 1rem;
   cursor: pointer;
 }
@@ -163,7 +163,7 @@
 }
 .quiz-setup-more {
   margin-top: 16px;
-  border-top: 1px solid #d5e1d5;
+  border-top: 1px solid #dedede;
   padding-top: 4px;
 }
 .quiz-setup-more summary {
@@ -183,13 +183,13 @@
 .quiz-setup-check input {
   width: 20px;
   height: 20px;
-  accent-color: #315b3b;
+  accent-color: #525252;
   cursor: pointer;
 }
 .quiz-setup-mix {
   margin: 8px 0;
   padding: 12px;
-  border: 1px solid #bfcebf;
+  border: 1px solid #cacaca;
   border-radius: 8px;
 }
 .quiz-setup-mix legend {
@@ -216,23 +216,23 @@
 .quiz-setup-more :is(input[type='number'], select, textarea) {
   min-height: 44px;
   padding: 8px;
-  border: 1px solid #bfcebf;
+  border: 1px solid #cacaca;
   border-radius: 8px;
   background: white;
-  color: #243e31;
+  color: #393939;
   font-size: 1rem;
 }
 .quiz-setup-more :is(select, textarea) {
   width: 100%;
 }
 .quiz-setup-more input[type='number'][aria-invalid='true'] {
-  border-color: #a12832;
+  border-color: #b42318;
 }
 .quiz-setup-more textarea {
   resize: vertical;
 }
 .quiz-setup-number input[readonly] {
-  background: #f0f3ef;
+  background: #f2f2f2;
 }
 .lesson-quiz-setup footer {
   display: flex;
@@ -241,15 +241,15 @@
   gap: 10px;
   margin: 12px -18px -18px;
   padding: 12px 18px 18px;
-  border-top: 1px solid #d5e1d5;
-  background: #fffdf8;
+  border-top: 1px solid #dedede;
+  background: #fff5bf;
 }
 .lesson-quiz-setup footer .lesson-resource-primary {
   width: auto;
   min-height: 44px;
 }
 .lesson-quiz-setup :is(button, input, select, textarea, summary):focus-visible {
-  outline: 3px solid #315b3b;
+  outline: 3px solid #525252;
   outline-offset: 3px;
 }
 .quiz-setup-question {

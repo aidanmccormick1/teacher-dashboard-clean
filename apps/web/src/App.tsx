@@ -17,6 +17,7 @@ import { SharedCurriculumPage } from './pages/SharedCurriculumPage.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { OnboardingPage } from './pages/OnboardingPage.js';
 import { ProfilePage } from './pages/ProfilePage.js';
+import { OAuthAuthorizePage } from './pages/OAuthAuthorizePage.js';
 import { SchoolPage } from './pages/SchoolPage.js';
 import { SetupGuidePage } from './pages/SetupGuidePage.js';
 import { SharingPage } from './pages/SharingPage.js';
@@ -141,6 +142,7 @@ export default function App() {
       <Route path="/shared/curriculum/:token" element={<SharedCurriculumPage />} />
 
       <Route element={<RequireAuth />}>
+        <Route path="/oauth/authorize" element={<OAuthAuthorizePage />} />
         <Route path="/management/feedback" element={<FeedbackPage management />} />
         <Route path="/management/feedback/:id" element={<FeedbackPage management />} />
         <Route path="/onboarding" element={<OnboardingPage />} />

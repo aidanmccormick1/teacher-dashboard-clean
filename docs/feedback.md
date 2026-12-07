@@ -23,8 +23,9 @@ does not determine whether feedback saves successfully.
 The frontend uses the existing API client and Clerk provider. A signed-in user must
 enter the developer inbox password, which the Fastify backend checks on every inbox
 and attachment request. Reports are not exposed through teacher history endpoints.
-The password is stored only for the current browser tab and can be overridden using
-the server-only `FEEDBACK_INBOX_PASSWORD` environment variable.
+The password is stored only for the current browser tab. The inbox has no built-in
+password fallback; access is denied until the server-only `FEEDBACK_INBOX_PASSWORD`
+environment variable is set.
 
 ## Environment and email setup
 
@@ -40,7 +41,7 @@ and S3 settings continue to apply.
 | `APP_PUBLIC_URL`              | Frontend origin used for authenticated report links. Set the actual HTTPS production URL.                            |
 | `FEEDBACK_NOTIFICATION_EMAIL` | Owner notification recipient; defaults to `am@aidanmccormick.com`. This does not grant dashboard access.             |
 | `FEEDBACK_EMAIL_ENABLED`      | Defaults to `true`. Set exactly `false` to pause delivery while feedback and the inbox continue working.             |
-| `FEEDBACK_INBOX_PASSWORD`     | Optional server-only override for the temporary developer inbox password.                                            |
+| `FEEDBACK_INBOX_PASSWORD`     | Server-only password required for inbox access. There is no built-in fallback.                                        |
 | `FEEDBACK_S3_BUCKET`          | Optional private attachment bucket. Screenshots fall back to PostgreSQL when unavailable.                           |
 | `FEEDBACK_RETENTION_DAYS`     | Integer from 1 to 3650, default 90; applies to diagnostic details, screenshots, and completed notification metadata. |
 
@@ -71,10 +72,11 @@ sequence, indexes, and `platform_support_users` grants. It does not reset data.
 Review and apply to a disposable database before production. No production
 migration or deployment is performed by implementing this feature.
 
-Open `/management/feedback` while signed in and enter the temporary inbox
-password. Set `FEEDBACK_INBOX_PASSWORD` on the API to replace the built-in
-temporary password. Anyone with an application account and that password can
-open the inbox, so share it only with people who should see all reports.
+Open `/management/feedback` while signed in and enter the configured inbox
+password. Set a strong `FEEDBACK_INBOX_PASSWORD` value on the API before using
+the inbox. If the variable is unset, the API denies inbox access. Anyone with an
+application account and the configured password can open the inbox, so share it
+only with people who should see all reports.
 The legacy support-grant table is retained for compatibility and is not required
 to unlock the inbox.
 

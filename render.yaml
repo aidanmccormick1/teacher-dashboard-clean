@@ -19,6 +19,8 @@ services:
         value: false
       - key: REQUEST_ID_HEADER
         value: x-request-id
+      - key: APP_PUBLIC_URL
+        value: https://teacherplat.pages.dev
       - key: CLERK_AUTHORIZED_PARTIES
         value: https://teacherplat.pages.dev,https://teacheros-app.pages.dev,http://localhost:5173,http://127.0.0.1:5173
       - key: CLERK_JWT_KEY
@@ -82,5 +84,5 @@ databases:
     plan: basic-256mb
     region: ohio
     user: teacheros
-    postgresMajorVersion: "17"
+    postgresMajorVersion: '17'
     ipAllowList: []

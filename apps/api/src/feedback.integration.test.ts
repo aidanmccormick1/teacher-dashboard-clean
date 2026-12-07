@@ -72,6 +72,7 @@ describeDatabase('private feedback API against PostgreSQL', () => {
     app = await createApp({
       ...loadConfig(),
       NODE_ENV: 'test',
+      FEEDBACK_INBOX_PASSWORD: 'feedback-test-secret',
       FEEDBACK_EMAIL_ENABLED: false,
       FEEDBACK_S3_BUCKET: 'feedback-test'
     });
@@ -92,7 +93,7 @@ describeDatabase('private feedback API against PostgreSQL', () => {
     owner = {
       'x-dev-user-id': `feedback-owner-${marker}`,
       'x-dev-user-email': `owner-${marker}@example.com`,
-      'x-feedback-password': 'Aiden'
+      'x-feedback-password': 'feedback-test-secret'
     };
     admin = {
       'x-dev-user-id': `feedback-admin-${marker}`,

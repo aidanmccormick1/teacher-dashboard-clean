@@ -1,7 +1,7 @@
 .unit-planning-dialog {
-  --plan-ink: #243c32;
-  --plan-muted: #526259;
-  --plan-line: #d5ded8;
+  --plan-ink: #373737;
+  --plan-muted: #5e5e5e;
+  --plan-line: #dcdcdc;
   width: min(900px, calc(100% - 32px));
   height: min(800px, calc(100dvh - 32px));
   max-width: none;
@@ -10,7 +10,7 @@
   border: 1px solid var(--plan-line);
   border-radius: 12px;
   color: var(--plan-ink);
-  background: #fff;
+  background: #ffffff;
 }
 .unit-planning-dialog[open] {
   display: grid;
@@ -25,7 +25,7 @@
   border-radius: 0;
 }
 .unit-planning-dialog::backdrop {
-  background: rgb(18 34 42 / 48%);
+  background: rgba(32, 32, 32, 0.48);
 }
 .unit-planning-header,
 .unit-planning-footer {
@@ -34,7 +34,7 @@
   justify-content: space-between;
   gap: 24px;
   padding: 18px 32px;
-  background: #fff;
+  background: #ffffff;
 }
 .unit-planning-header {
   border-bottom: 1px solid var(--plan-line);
@@ -79,8 +79,8 @@
   width: 100%;
   min-width: 0;
   color: var(--plan-ink);
-  background: #fff;
-  border: 1px solid #bdcbc2;
+  background: #ffffff;
+  border: 1px solid #c7c7c7;
   box-shadow: none;
 }
 .unit-planning-fields textarea {
@@ -114,18 +114,18 @@
   cursor: not-allowed;
 }
 .unit-planning-dialog :is(button, input, textarea, summary, [tabindex='0']):focus-visible {
-  outline: 2px solid #365c45;
+  outline: 2px solid #545454;
   outline-offset: 3px;
 }
 .unit-planning-dialog button.secondary {
-  color: #334b3e;
-  border-color: #bdcbc2;
-  background: #fff;
+  color: #464646;
+  border-color: #c7c7c7;
+  background: #ffffff;
   box-shadow: none;
 }
 .unit-planning-dialog button.secondary:hover:not(:disabled) {
-  background: #edf3ee;
-  border-color: #82998a;
+  background: #f1f1f1;
+  border-color: #939393;
 }
 .unit-planning-dialog button:active:not(:disabled) {
   transform: translateY(1px);
@@ -142,13 +142,13 @@
   color: var(--plan-muted);
 }
 .unit-planning-dialog .unit-planning-add {
-  background: #294c3b;
-  border-color: #294c3b;
-  color: #fff;
+  background: #454545;
+  border-color: #454545;
+  color: #ffffff;
   box-shadow: none;
 }
 .unit-planning-dialog .unit-planning-add:hover:not(:disabled) {
-  background: #1e3c2d;
+  background: #363636;
 }
 .unit-planning-added {
   outline: 2px solid currentColor;
@@ -198,7 +198,7 @@
   border: 1px solid transparent;
   border-radius: 5px;
   color: var(--plan-ink);
-  background: #fff;
+  background: #ffffff;
   font: inherit;
   font-size: clamp(1.55rem, 2.5vw, 2.125rem);
   font-weight: 650;
@@ -263,9 +263,9 @@
   flex-wrap: wrap;
   gap: 10px;
   padding: 11px 14px;
-  border: 1px solid #93ac9b;
+  border: 1px solid #a6a6a6;
   border-radius: 5px;
-  background: #e4eee6;
+  background: #ebebeb;
   overflow-wrap: anywhere;
 }
 .unit-plan-unit-bar > span {
@@ -282,10 +282,10 @@
   min-width: 0;
   padding: 12px;
   text-align: left;
-  border: 1px solid #c5d2c9;
+  border: 1px solid #cfcfcf;
   border-radius: 5px;
   color: var(--plan-ink);
-  background: #f5f8f4;
+  background: #f7f7f7;
   box-shadow: none;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -301,13 +301,13 @@
   font-weight: 600;
 }
 .unit-planning-dialog .unit-plan-lesson-bar:hover:not(:disabled) {
-  background: #edf3ed;
-  border-color: #82998a;
+  background: #f1f1f1;
+  border-color: #939393;
 }
 .unit-planning-dialog .unit-plan-lesson-bar[aria-pressed='true'] {
-  background: #eaf2eb;
-  border-color: #365c45;
-  box-shadow: inset 0 0 0 1px #365c45;
+  background: var(--accent-soft);
+  border-color: var(--accent-hover);
+  box-shadow: inset 0 0 0 1px var(--accent-hover);
 }
 .unit-plan-timeline-help {
   margin-top: 8px !important;
@@ -349,7 +349,7 @@
   padding: 10px;
   border: 1px solid transparent;
   border-radius: 5px;
-  background: #fff;
+  background: #ffffff;
   color: var(--plan-ink);
   box-shadow: none;
   white-space: normal;
@@ -372,11 +372,11 @@
   font-weight: 400;
 }
 .unit-planning-dialog .unit-plan-outline button:hover:not(:disabled) {
-  background: #f2f6f1;
+  background: #f5f5f5;
 }
 .unit-planning-dialog .unit-plan-outline button[aria-current='true'] {
-  background: #eaf2eb;
-  border-color: #c0d2c5;
+  background: var(--accent-soft);
+  border-color: var(--accent-hover);
 }
 .unit-plan-lesson-editor {
   min-width: 0;

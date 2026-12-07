@@ -23,6 +23,10 @@ Legacy v1 files remain in the repository as reference during migration.
 3. Start all services:
    - `npm run dev`
 
+## AI client access
+
+TeacherOS provides a remote MCP server for ChatGPT and other compatible AI clients. Setup, scopes, tool coverage, and deployment configuration are documented in [docs/mcp.md](docs/mcp.md).
+
 ## Quality gates
 
 - `npm run typecheck`
