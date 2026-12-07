@@ -3823,10 +3823,57 @@ body.course-editor-open {
   display: none;
 }
 
+.mcp-setup-guide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
 .mcp-setup-guide h3 {
   margin: 4px 0 0;
   color: var(--navy);
   font-size: 1.12rem;
+}
+
+.mcp-guide-copy {
+  min-height: 44px;
+  flex: 0 0 auto;
+}
+
+.mcp-setup-copy-status {
+  margin: 0;
+  color: var(--green);
+  font-weight: 650;
+}
+
+.mcp-prompt-preview {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.mcp-prompt-preview summary {
+  width: fit-content;
+  min-height: 32px;
+  color: var(--navy);
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.mcp-prompt-preview pre {
+  max-height: 320px;
+  overflow: auto;
+  margin: 10px 0 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .mcp-setup-guide ol {
@@ -3897,6 +3944,15 @@ body.course-editor-open {
 
   .mcp-setup-guide {
     padding: 16px;
+  }
+
+  .mcp-setup-guide-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .mcp-guide-copy {
+    width: 100%;
   }
 }
 
@@ -5461,7 +5517,8 @@ progress::-webkit-progress-value {
   height: 8px;
   border-radius: 999px;
   background:
-    linear-gradient(90deg, rgba(101, 101, 101, 0.22), rgba(49, 49, 49, 0.2)), rgba(255, 255, 255, 0.7);
+    linear-gradient(90deg, rgba(101, 101, 101, 0.22), rgba(49, 49, 49, 0.2)),
+    rgba(255, 255, 255, 0.7);
 }
 
 .landing-mini-timeline span {
@@ -9062,7 +9119,7 @@ button,
 
 .sharing-people-list article > div > strong {
   overflow: hidden;
-  font-size: .85rem;
+  font-size: 0.85rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -14252,12 +14309,32 @@ button:disabled,
   margin-bottom: 14px;
   overflow-wrap: anywhere;
 }
-.lesson-hobie-panel textarea { width: 100%; }
-.lesson-hobie-preview dt { font-weight: 700; }
-.lesson-hobie-preview dd { margin: 0 0 10px; white-space: pre-wrap; }
-.lesson-hobie-progress { display: flex; align-items: center; flex-wrap: wrap; }
-.lesson-hobie-progress .hobie-drafting { position: relative; right: auto; bottom: auto; }
+.lesson-hobie-panel textarea {
+  width: 100%;
+}
+.lesson-hobie-preview dt {
+  font-weight: 700;
+}
+.lesson-hobie-preview dd {
+  margin: 0 0 10px;
+  white-space: pre-wrap;
+}
+.lesson-hobie-progress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.lesson-hobie-progress .hobie-drafting {
+  position: relative;
+  right: auto;
+  bottom: auto;
+}
 @media (max-width: 700px) {
-  .lesson-document-page .lesson-workspace-header { grid-template-columns: minmax(0, 1fr); }
-  .lesson-document-page .lesson-header-tools { justify-content: flex-start; max-width: none; }
+  .lesson-document-page .lesson-workspace-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson-document-page .lesson-header-tools {
+    justify-content: flex-start;
+    max-width: none;
+  }
 }

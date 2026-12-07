@@ -95,6 +95,20 @@ function formatConnectionDate(value: string | null) {
     : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
+function buildAssistantSetupInstructions(endpoint: string) {
+  return [
+    'Help me connect TeacherOS to this AI assistant as a remote MCP server.',
+    `TeacherOS MCP URL: ${endpoint}`,
+    '',
+    'For ChatGPT on the web, open Plugins, select +, choose Add custom MCP server, enter this public HTTPS URL, choose OAuth, then create the plugin and scan its tools. If the URL is localhost, explain that ChatGPT needs a Secure MCP Tunnel.',
+    'Let me sign in directly to TeacherOS. Do not ask me to share passwords, MFA codes, authorization codes, or access tokens.',
+    'At the TeacherOS approval screen, explain the permissions. Read access is required. Do not approve writing or AI drafting unless I choose them. Writing can delete content and manage collaborators. AI drafting sends prompts and relevant lesson or schedule context to my configured provider; drafts are not saved automatically.',
+    'OpenAI’s current guide does not list ChatGPT Plus for custom MCP connections. Pro supports read and fetch; Business and Enterprise/Edu support full MCP. Check my plan and workspace permissions before treating a plan restriction as a server error.',
+    'After connection, verify with a read-only request first. Ask before any write action.',
+    'Official ChatGPT guide: https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt'
+  ].join('\n');
+}
+
 function AiConnectionsSection() {
   const api = useApiClient();
   const [connections, setConnections] = useState<McpConnection[]>([]);
@@ -105,6 +119,7 @@ function AiConnectionsSection() {
   const [revokingClientId, setRevokingClientId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [setupGuideOpen, setSetupGuideOpen] = useState(false);
+  const [setupCopyMessage, setSetupCopyMessage] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -136,6 +151,17 @@ function AiConnectionsSection() {
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setActionMessage('Copy is unavailable in this browser. Select the endpoint and copy it.');
+    }
+  };
+
+  const copyAssistantSetupInstructions = async () => {
+    try {
+      await navigator.clipboard.writeText(buildAssistantSetupInstructions(endpoint));
+      setSetupCopyMessage('Instructions copied. Paste them into your AI assistant.');
+    } catch {
+      setSetupCopyMessage(
+        'Copy is unavailable here. Open the preview below to select and copy the text.'
+      );
     }
   };
 
@@ -259,10 +285,28 @@ function AiConnectionsSection() {
         aria-labelledby="mcp-guide-title"
         hidden={!setupGuideOpen}
       >
-        <div>
-          <p className="eyebrow">Connection guide</p>
-          <h3 id="mcp-guide-title">Connect TeacherOS to ChatGPT</h3>
+        <div className="mcp-setup-guide-header">
+          <div>
+            <p className="eyebrow">Connection guide</p>
+            <h3 id="mcp-guide-title">Connect TeacherOS to ChatGPT</h3>
+          </div>
+          <button
+            className="secondary mcp-guide-copy"
+            type="button"
+            onClick={() => void copyAssistantSetupInstructions()}
+          >
+            Copy instructions for an AI assistant
+          </button>
         </div>
+        {setupCopyMessage ? (
+          <p className="mcp-setup-copy-status" role="status" aria-live="polite">
+            {setupCopyMessage}
+          </p>
+        ) : null}
+        <details className="mcp-prompt-preview">
+          <summary>Preview the copied instructions</summary>
+          <pre>{buildAssistantSetupInstructions(endpoint)}</pre>
+        </details>
         <ol>
           <li>Copy the TeacherOS MCP address above.</li>
           <li>
@@ -288,9 +332,9 @@ function AiConnectionsSection() {
           its sign-in prompt to approve access in TeacherOS.
         </p>
         <p className="mcp-setup-note">
-          OpenAI&apos;s current guide does not list Plus for custom MCP connections. Pro supports read
-          and fetch; Business and Enterprise/Edu support full MCP. Workspace permissions can also
-          restrict who may add custom servers.
+          OpenAI&apos;s current guide does not list Plus for custom MCP connections. Pro supports
+          read and fetch; Business and Enterprise/Edu support full MCP. Workspace permissions can
+          also restrict who may add custom servers.
         </p>
         <a
           className="mcp-guide-link"
