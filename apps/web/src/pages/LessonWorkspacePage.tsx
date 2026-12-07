@@ -1661,20 +1661,20 @@ function LessonWorkspaceEditor({ lessonId, userId }: { lessonId: string; userId:
                 key={step.id}
                 onFocusCapture={(event) => {
                   if (
-                    (event.target as HTMLElement).closest('.step-main') &&
-                    (event.target as HTMLElement).matches(
+                    event.target.closest('.step-main') &&
+                    event.target.matches(
                       'input, select, textarea, [contenteditable="true"]'
                     )
                   )
                     setEditingStepId(step.id);
                 }}
                 onBlurCapture={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+                  if (!event.currentTarget.contains(event.relatedTarget))
                     setEditingStepId((current) => (current === step.id ? null : current));
                 }}
                 onPointerDown={(event) => {
                   if (
-                    !(event.target as HTMLElement).closest(
+                    !event.target.closest(
                       'button, input, select, [contenteditable="true"], summary'
                     )
                   ) {

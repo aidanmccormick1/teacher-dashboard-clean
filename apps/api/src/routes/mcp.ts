@@ -142,7 +142,7 @@ function addApiTool<TSchema extends JsonInputSchema>(
     {
       title: input.title,
       description: input.description,
-      inputSchema: input.schema as StandardSchemaWithJSON<unknown, unknown>,
+      inputSchema: input.schema,
       annotations: input.annotations,
       _meta: security(input.scope)
     },
@@ -1194,7 +1194,7 @@ function createTeacherOsMcpServer(
     }),
     scope: writeScope,
     annotations: annotations(false, true, true, false),
-    command: ({ courseId, userId, pendingOnly, confirmation: _confirmation }) => ({
+    command: ({ courseId, userId, pendingOnly }) => ({
       method: 'DELETE',
       path: `/v1/courses/${courseId}/collaborators/${userId}${pendingOnly ? '?pendingOnly=true' : ''}`
     })
@@ -1327,10 +1327,10 @@ function createTeacherOsMcpServer(
     }),
     scope: writeScope,
     annotations: annotations(false, true, false, false),
-    command: ({ confirmation: _confirmation, ...body }) => ({
+    command: ({ classes }) => ({
       method: 'POST',
       path: '/v1/schedule/import/apply',
-      body
+      body: { classes }
     })
   });
 

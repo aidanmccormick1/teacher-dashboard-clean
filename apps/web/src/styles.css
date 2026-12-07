@@ -5981,15 +5981,24 @@ button,
     min-height: auto;
   }
   .sidebar-navigation[data-mobile-open='true'] {
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
   }
-  .sidebar nav {
+  #primary-navigation {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-content: flex-start;
     margin-top: 14px;
     gap: 4px;
   }
-  .sidebar nav a {
+  #primary-navigation > a {
+    height: 48px;
     min-height: 48px;
-    padding: 10px 14px;
+    margin: 0;
+    padding: 0 14px;
+    flex: 0 0 48px;
     align-items: center;
   }
   .sidebar-secondary {

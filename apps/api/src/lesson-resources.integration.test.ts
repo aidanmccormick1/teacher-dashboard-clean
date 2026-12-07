@@ -6,6 +6,13 @@ import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { publicLessonResource, videoIdentity } from './services/lesson-resources.js';
 
+const requestBodyText = (body: BodyInit | null | undefined) => {
+  if (typeof body !== 'string') throw new Error('Expected a serialized request body');
+  return body;
+};
+const requestUrlText = (url: RequestInfo | URL) =>
+  typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+
 const headers = {
   'x-dev-user-id': 'resource-teacher',
   'x-dev-user-email': 'resources@example.test'
@@ -158,7 +165,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
     });
     expect(draft.statusCode, draft.body).toBe(200);
     expect(draft.json()).toMatchObject({ draft: null, question: null, addition });
-    expect(JSON.parse(String(ai.mock.calls[1]![1]!.body)).text.format.name).toBe(
+    expect(JSON.parse(requestBodyText(ai.mock.calls[1]![1]!.body)).text.format.name).toBe(
       'hobie_lesson_addition'
     );
     const apply = {
@@ -278,7 +285,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
       headers
     });
     expect(workspace.json().resources).toHaveLength(1);
-    expect(JSON.parse(String(ai.mock.calls[0]![1]!.body)).input[1].content).toContain(
+    expect(JSON.parse(requestBodyText(ai.mock.calls[0]![1]!.body)).input[1].content).toContain(
       '"gradeLevel":"6"'
     );
   });
@@ -303,7 +310,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
     expect(draft.json().draft).toBeNull();
     expect(draft.json().addition.document.assessmentType).toBe('test');
     expect(draft.json().addition.resourceKind).toBe('quiz');
-    expect(JSON.parse(String(ai.mock.calls[0]![1]!.body)).text.format.name).toBe(
+    expect(JSON.parse(requestBodyText(ai.mock.calls[0]![1]!.body)).text.format.name).toBe(
       'hobie_lesson_addition'
     );
     const workspace = (
@@ -455,7 +462,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
     expect(revised.statusCode, revised.body).toBe(200);
     expect(revised.json().document.questions[0].prompt).toBe('Name one producer.');
     expect(revised.json().document.questions[1]).toEqual(document.questions[1]);
-    const prompt = String(ai.mock.calls[1]![1]!.body);
+    const prompt = requestBodyText(ai.mock.calls[1]![1]!.body);
     expect(prompt).not.toContain('Explain one food-chain relationship.');
     expect((await app.inject(request)).statusCode).toBe(409);
     expect(ai).toHaveBeenCalledTimes(2);
@@ -489,7 +496,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
         .json()
         .document.questions.every((question: { options: string[] }) => !question.options.length)
     ).toBe(true);
-    const prompt = JSON.parse(JSON.parse(String(ai.mock.calls[1]![1]!.body)).input[1].content);
+    const prompt = JSON.parse(JSON.parse(requestBodyText(ai.mock.calls[1]![1]!.body)).input[1].content);
     expect(prompt.quizPreferences).toMatchObject(quizPreferences);
     expect(prompt.quizRequirements).toContain('without adding untaught content');
     expect(ai).toHaveBeenCalledTimes(2);
@@ -528,7 +535,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
       }
     });
     expect(legacy.statusCode, legacy.body).toBe(200);
-    const prompt = JSON.parse(JSON.parse(String(ai.mock.calls[0]![1]!.body)).input[1].content);
+    const prompt = JSON.parse(JSON.parse(requestBodyText(ai.mock.calls[0]![1]!.body)).input[1].content);
     expect(prompt.quizPreferences.difficulty).toBe('standard');
   });
 
@@ -613,7 +620,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
       36
     );
     expect(resource.document?.questions.at(-1)?.answerLines).toBeGreaterThanOrEqual(6);
-    const prompt = JSON.parse(JSON.parse(String(ai.mock.calls[2]![1]!.body)).input[1].content);
+    const prompt = JSON.parse(JSON.parse(requestBodyText(ai.mock.calls[2]![1]!.body)).input[1].content);
     expect(prompt.context.lessonSteps).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -661,7 +668,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
     expect(revised.json().document.questions[0].points).toBe(1);
     expect(revised.json().document.questions[1]).toEqual(resource.document!.questions[1]);
     expect(revised.json().document.assessmentType).toBe('test');
-    const revisionPrompt = String(ai.mock.calls[3]![1]!.body);
+    const revisionPrompt = requestBodyText(ai.mock.calls[3]![1]!.body);
     expect(revisionPrompt).not.toContain(resource.document!.questions[1]!.prompt);
   });
 
@@ -675,7 +682,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
     ai.mockResolvedValue(response({ video }));
     expect((await generate('video')).statusCode).toBe(502);
     ai.mockImplementation(async (url) =>
-      String(url).includes('/oembed')
+      requestUrlText(url).includes('/oembed')
         ? new Response('{}', { status: 200 })
         : response({ video }, [video.url])
     );
@@ -684,7 +691,7 @@ describe.skipIf(process.env.RUN_INTEGRATION_DB_TESTS !== '1')('lesson resources'
     expect(retry.json().status).toBe('ready');
     expect(await db.select().from(lessonResources)).toHaveLength(1);
     const request = JSON.parse(
-      String(ai.mock.calls.find((call) => String(call[0]).includes('openai'))![1]!.body)
+      requestBodyText(ai.mock.calls.find((call) => requestUrlText(call[0]).includes('openai'))![1]!.body)
     );
     expect(request.tools).toEqual([{ type: 'web_search' }]);
     expect(request.tool_choice).toBe('required');

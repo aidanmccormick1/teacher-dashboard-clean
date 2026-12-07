@@ -288,9 +288,9 @@ function AiConnectionsSection() {
           its sign-in prompt to approve access in TeacherOS.
         </p>
         <p className="mcp-setup-note">
-          Full MCP access in ChatGPT is available on Business and Enterprise/Edu plans; Pro
-          connections are limited to read and fetch. Workspace permissions can also restrict who may
-          add custom servers.
+          OpenAI&apos;s current guide does not list Plus for custom MCP connections. Pro supports read
+          and fetch; Business and Enterprise/Edu support full MCP. Workspace permissions can also
+          restrict who may add custom servers.
         </p>
         <a
           className="mcp-guide-link"
